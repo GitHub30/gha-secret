@@ -17,7 +17,9 @@ const translations = {
     stepsLabel: "How to use this tool",
     workflowStep: "STEP 1 · ADD TO YOUR REPOSITORY",
     workflowHeading: "Copy this workflow into your repository",
+    keyPreparing: "Preparing browser key…",
     keySavedHere: "Private key saved in this browser",
+    workflowLoading: "Preparing workflow…",
     allSecretsWarning: "The sample passes every secret available to the job, including GITHUB_TOKEN. Edit it to pass only the values you intend to review.",
     keyManagementHeading: "Private key backup",
     keyManagementDescription: "Download it and store it somewhere safe; it is required to decrypt the link.",
@@ -57,7 +59,9 @@ const translations = {
     stepsLabel: "このツールの使い方",
     workflowStep: "ステップ 1 · リポジトリに追加",
     workflowHeading: "このワークフローをリポジトリにコピー",
+    keyPreparing: "ブラウザー鍵を準備しています…",
     keySavedHere: "秘密鍵はこのブラウザーに保存済み",
+    workflowLoading: "ワークフローを準備しています…",
     allSecretsWarning: "生成例ではGITHUB_TOKENを含む、そのジョブで使えるすべてのシークレットを渡します。確認したい値だけを渡すよう編集してください。",
     keyManagementHeading: "秘密鍵のバックアップ",
     keyManagementDescription: "リンクの復号に必要です。ダウンロードして安全な場所に保管してください。",
@@ -97,7 +101,9 @@ const translations = {
     stepsLabel: "如何使用此工具",
     workflowStep: "步骤 1 · 添加到仓库",
     workflowHeading: "将此工作流复制到仓库",
+    keyPreparing: "正在准备浏览器密钥…",
     keySavedHere: "私钥已保存在此浏览器",
+    workflowLoading: "正在准备工作流…",
     allSecretsWarning: "示例会传递此任务可用的所有 Secret，包括 GITHUB_TOKEN。请修改为只传递需要查看的值。",
     keyManagementHeading: "私钥备份",
     keyManagementDescription: "解密链接需要此私钥。请下载并保存在安全位置。",
@@ -137,7 +143,9 @@ const translations = {
     stepsLabel: "사용 방법",
     workflowStep: "1단계 · 저장소에 추가",
     workflowHeading: "이 워크플로를 저장소에 복사하세요",
+    keyPreparing: "브라우저 키 준비 중…",
     keySavedHere: "개인 키가 이 브라우저에 저장됨",
+    workflowLoading: "워크플로 준비 중…",
     allSecretsWarning: "예제는 GITHUB_TOKEN을 포함해 작업에서 사용할 수 있는 모든 시크릿을 전달합니다. 확인할 값만 전달하도록 수정하세요.",
     keyManagementHeading: "개인 키 백업",
     keyManagementDescription: "링크 복호화에 필요합니다. 다운로드하여 안전한 곳에 보관하세요.",
@@ -177,7 +185,9 @@ const translations = {
     stepsLabel: "Cách sử dụng công cụ",
     workflowStep: "BƯỚC 1 · THÊM VÀO KHO LƯU TRỮ",
     workflowHeading: "Sao chép workflow này vào kho lưu trữ",
+    keyPreparing: "Đang chuẩn bị khóa trình duyệt…",
     keySavedHere: "Khóa riêng đã lưu trong trình duyệt này",
+    workflowLoading: "Đang chuẩn bị workflow…",
     allSecretsWarning: "Ví dụ truyền tất cả secret khả dụng cho job, bao gồm GITHUB_TOKEN. Hãy chỉnh sửa để chỉ truyền các giá trị bạn cần xem.",
     keyManagementHeading: "Sao lưu khóa riêng",
     keyManagementDescription: "Cần khóa này để giải mã liên kết. Hãy tải xuống và lưu ở nơi an toàn.",
@@ -220,6 +230,7 @@ const elements = {
   workflowPath: document.querySelector("#workflow-file-label"),
   workflowYaml: document.querySelector("#workflow-yaml"),
   workflowPanel: document.querySelector("#workflow-panel"),
+  keyStateLabel: document.querySelector("#key-state-label"),
   workflowStatus: document.querySelector("#workflow-status"),
   keyStatus: document.querySelector("#key-status"),
   appStatus: document.querySelector("#app-status"),
@@ -285,6 +296,10 @@ function applyLanguage(language) {
   document.querySelectorAll(".language-option").forEach((option) => {
     option.setAttribute("aria-pressed", String(option.dataset.language === currentLanguage));
   });
+  if (!elements.workflowPanel.hidden) {
+    const keyState = elements.workflowPanel.getAttribute("aria-busy") === "true" ? "keyPreparing" : "keySavedHere";
+    elements.keyStateLabel.textContent = message(keyState);
+  }
 }
 
 function openDatabase() {
@@ -666,10 +681,15 @@ document.querySelector("#rotate-key").addEventListener("click", async () => {
     savedPublicKey = keyRecord.publicKey;
     elements.workflowYaml.value = createWorkflow(savedPublicKey);
     elements.workflowPanel.hidden = false;
+    elements.workflowPanel.removeAttribute("aria-busy");
+    elements.keyStateLabel.textContent = message("keySavedHere");
     fitWorkflowTextarea();
+    document.querySelector("#copy-workflow").disabled = false;
+    document.querySelector("#copy-steps").disabled = false;
     document.querySelector("#copy-key").disabled = false;
     document.querySelector("#download-public-key").disabled = false;
     document.querySelector("#download-private-key").disabled = false;
+    document.querySelector("#rotate-key").disabled = false;
     clearDecryptedValue();
     elements.decryptedCard.hidden = true;
     setStatus(elements.appStatus, "");
@@ -691,6 +711,7 @@ initializeTheme();
 (async () => {
   const incomingEnvelope = new URLSearchParams(window.location.search).get("encrypted");
   if (!window.isSecureContext || !window.crypto?.subtle || !window.indexedDB) {
+    elements.workflowPanel.hidden = true;
     setStatus(elements.appStatus, message("dbFailed"), true);
     return;
   }
@@ -706,10 +727,15 @@ initializeTheme();
       savedPublicKey = keyRecord.publicKey;
       elements.workflowYaml.value = createWorkflow(savedPublicKey);
       elements.workflowPanel.hidden = false;
+      elements.workflowPanel.removeAttribute("aria-busy");
+      elements.keyStateLabel.textContent = message("keySavedHere");
       fitWorkflowTextarea();
+      document.querySelector("#copy-workflow").disabled = false;
+      document.querySelector("#copy-steps").disabled = false;
       document.querySelector("#copy-key").disabled = false;
       document.querySelector("#download-public-key").disabled = false;
       document.querySelector("#download-private-key").disabled = false;
+      document.querySelector("#rotate-key").disabled = false;
     } else {
       privateKey = null;
       savedPublicKey = "";
@@ -721,6 +747,7 @@ initializeTheme();
     }
     if (incomingEnvelope !== null) await openEncryptedLink(incomingEnvelope);
   } catch {
+    elements.workflowPanel.hidden = true;
     setStatus(elements.appStatus, message("dbFailed"), true);
   }
 })();
