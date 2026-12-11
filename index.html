@@ -26,7 +26,12 @@
   <body>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Actions Secret Viewer home">
-        <span class="brand-mark" aria-hidden="true">⌑</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+        </span>
         <span>Actions <strong>Secret Viewer</strong></span>
       </a>
       <div class="topbar-controls">
@@ -51,8 +56,7 @@
     </header>
 
     <main>
-      <h1 class="sr-only">Actions Secret Viewer</h1>
-      <section class="workspace" aria-label="Browser key and decrypted secret">
+      <section class="workspace" aria-labelledby="page-title">
         <div id="decrypted-card" class="card decrypted-card" hidden>
           <div class="decrypted-value-wrapper">
             <label for="decrypted-value" data-i18n="decryptedLabel">Secret value</label>
@@ -69,9 +73,53 @@
           </div>
         </div>
 
+        <section class="hero" aria-labelledby="page-title">
+          <div class="hero-copy">
+            <p class="eyebrow" data-i18n="heroEyebrow">BROWSER-BASED SECRET REVIEW</p>
+            <h1 id="page-title" data-i18n="heroTitle">View workflow-provided secrets, privately.</h1>
+            <p class="hero-description" data-i18n="heroDescription">Create an encrypted link from a value passed by your workflow, then decrypt it only in the browser that holds its private key.</p>
+          </div>
+          <div class="hero-note">
+            <span class="hero-note-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"></path>
+              </svg>
+            </span>
+            <div>
+              <strong data-i18n="heroNoteTitle">Your private key stays in this browser</strong>
+              <p data-i18n="heroNoteDescription">Download a backup. GitHub Pages project sites share an origin, so only use this site from a trusted browser profile.</p>
+            </div>
+          </div>
+        </section>
+        <ol class="onboarding-steps" data-i18n-aria-label="stepsLabel" aria-label="How to use this tool">
+          <li class="onboarding-step">
+            <span class="step-number">01</span>
+            <div><strong data-i18n="stepOneTitle">Add the workflow</strong><span data-i18n="stepOneDescription">Copy it into your repository.</span></div>
+          </li>
+          <li class="onboarding-step">
+            <span class="step-number">02</span>
+            <div><strong data-i18n="stepTwoTitle">Run the action</strong><span data-i18n="stepTwoDescription">Start it from the Actions tab.</span></div>
+          </li>
+          <li class="onboarding-step">
+            <span class="step-number">03</span>
+            <div><strong data-i18n="stepThreeTitle">Open the link</strong><span data-i18n="stepThreeDescription">Use this browser to decrypt it.</span></div>
+          </li>
+        </ol>
+
         <div class="card key-card">
           <p id="key-status" class="inline-status" role="status" aria-live="polite"></p>
           <div id="workflow-panel" class="workflow-panel" hidden>
+            <div class="workflow-panel-heading">
+              <div>
+                <p class="panel-kicker" data-i18n="workflowStep">STEP 1 · ADD TO YOUR REPOSITORY</p>
+                <h2 data-i18n="workflowHeading">Copy this workflow into your repository</h2>
+              </div>
+              <span class="key-state">
+                <span class="key-state-dot" aria-hidden="true"></span>
+                <span data-i18n="keySavedHere">Private key saved in this browser</span>
+              </span>
+            </div>
             <div class="workflow-file-heading">
               <div class="workflow-file-name">
                 <label id="workflow-file-label" for="workflow-yaml" data-i18n="workflowLabel">.github/workflows/secret.yml</label>
@@ -84,22 +132,29 @@
               </div>
             </div>
             <p class="workflow-instruction" data-i18n="workflowInstruction">Add this file to your repository at .github/workflows/secret.yml, then run it from GitHub Actions.</p>
+            <div class="security-note" role="note">
+              <span class="security-note-icon" aria-hidden="true">!</span>
+              <p data-i18n="allSecretsWarning">The sample passes every secret available to the job, including GITHUB_TOKEN. Edit it to pass only the values you intend to review.</p>
+            </div>
             <div class="workflow-code">
               <textarea id="workflow-yaml" rows="15" readonly spellcheck="false"></textarea>
-              <button id="copy-workflow" class="icon-button textarea-copy-button" type="button" aria-label="Copy workflow" title="Copy workflow" data-i18n-aria-label="copyWorkflow">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                  <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                </svg>
-              </button>
             </div>
-            <div class="button-row">
+            <div class="button-row workflow-actions">
+              <button id="copy-workflow" class="button button-primary" type="button" data-i18n="copyWorkflow">Copy workflow</button>
               <button id="copy-steps" class="button button-secondary" type="button" data-i18n="copySteps">Copy steps</button>
-              <button id="copy-key" class="button button-secondary" type="button" disabled data-i18n="copyKey">Copy public key</button>
-              <button id="download-public-key" class="button button-secondary" type="button" disabled data-i18n="downloadPublicKey">Download public key</button>
-              <button id="download-private-key" class="button button-secondary" type="button" disabled data-i18n="downloadPrivateKey">Download private key</button>
-              <button id="rotate-key" class="text-button danger-text" type="button" data-i18n="rotateKey">Generate new key</button>
               <span id="workflow-status" class="inline-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="key-management">
+              <div class="key-management-heading">
+                <h3 data-i18n="keyManagementHeading">Private key backup</h3>
+                <p data-i18n="keyManagementDescription">Download it and store it somewhere safe; it is required to decrypt the link.</p>
+              </div>
+              <div class="button-row key-actions">
+                <button id="copy-key" class="button button-secondary" type="button" disabled data-i18n="copyKey">Copy public key</button>
+                <button id="download-public-key" class="button button-secondary" type="button" disabled data-i18n="downloadPublicKey">Download public key</button>
+                <button id="download-private-key" class="button button-secondary" type="button" disabled data-i18n="downloadPrivateKey">Download private key</button>
+                <button id="rotate-key" class="text-button danger-text" type="button" data-i18n="rotateKey">Generate new key</button>
+              </div>
             </div>
           </div>
         </div>
