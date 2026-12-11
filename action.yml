@@ -1,0 +1,180 @@
+name: Create encrypted secret link
+description: Encrypt a provided value for the Actions Secret Viewer without logging its plaintext.
+inputs:
+  secret:
+    description: Secret value to encrypt. This does not retrieve existing GitHub secrets.
+    required: true
+  public_key:
+    description: Base64url SPKI P-256 key from a trusted source; never use an untrusted workflow input.
+    required: true
+  app_url:
+    description: HTTPS URL of the deployed Secret Viewer.
+    required: false
+    default: https://github30.github.io/gha-secret/
+outputs:
+  url:
+    description: URL containing the encrypted value; open it in the browser holding the matching private key.
+    value: ${{ steps.encrypt.outputs.url }}
+  bash_decrypt:
+    description: Copy-paste Bash script to decrypt the URL locally using Node.js and the private key file.
+    value: ${{ steps.encrypt.outputs.bash_decrypt }}
+  powershell_decrypt:
+    description: Copy-paste PowerShell script to decrypt the URL locally using Node.js and the private key file.
+    value: ${{ steps.encrypt.outputs.powershell_decrypt }}
+runs:
+  using: composite
+  steps:
+    - name: Encrypt and create URL
+      id: encrypt
+      shell: bash
+      env:
+        SECRET_VALUE: ${{ inputs.secret }}
+        PUBLIC_KEY: ${{ inputs.public_key }}
+        APP_URL: ${{ inputs.app_url }}
+      run: |
+        node <<'NODE'
+        const crypto = require("node:crypto");
+        const fs = require("node:fs");
+        const secret = Buffer.from(process.env.SECRET_VALUE, "utf8");
+        process.env.SECRET_VALUE = "";
+        if (secret.length === 0 || secret.length > 65536) {
+          throw new Error("Secret must contain 1 to 65536 UTF-8 bytes.");
+        }
+        const encodedKey = process.env.PUBLIC_KEY;
+        if (typeof encodedKey !== "string" || encodedKey.length > 256 || !/^[A-Za-z0-9_-]+$/.test(encodedKey)) {
+          throw new Error("public_key must be an unpadded base64url SPKI key.");
+        }
+        const publicKey = crypto.createPublicKey({
+          key: Buffer.from(encodedKey, "base64url"),
+          format: "der",
+          type: "spki"
+        });
+        if (publicKey.asymmetricKeyType !== "ec" || publicKey.asymmetricKeyDetails.namedCurve !== "prime256v1") {
+          throw new Error("public_key must be a P-256 public key from the Secret Viewer.");
+        }
+        const ephemeral = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+        const sharedSecret = crypto.diffieHellman({
+          privateKey: ephemeral.privateKey,
+          publicKey
+        });
+        const salt = crypto.randomBytes(16);
+        const aesKey = Buffer.from(crypto.hkdfSync(
+          "sha256",
+          sharedSecret,
+          salt,
+          Buffer.from("actions-secret-viewer/v1", "utf8"),
+          32
+        ));
+        sharedSecret.fill(0);
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv("aes-256-gcm", aesKey, iv);
+        const ciphertext = Buffer.concat([cipher.update(secret), cipher.final(), cipher.getAuthTag()]);
+        secret.fill(0);
+        aesKey.fill(0);
+        const base64url = (value) => value.toString("base64url");
+        const ephemeralPublicKey = ephemeral.publicKey.export({ format: "der", type: "spki" });
+        const envelope = Buffer.from(JSON.stringify({
+          v: 1,
+          e: base64url(ephemeralPublicKey),
+          s: base64url(salt),
+          i: base64url(iv),
+          c: base64url(ciphertext)
+        })).toString("base64url");
+        const appUrl = new URL(process.env.APP_URL);
+        if (appUrl.protocol !== "https:") throw new Error("app_url must use HTTPS.");
+        appUrl.search = "";
+        appUrl.hash = "";
+        appUrl.searchParams.set("encrypted", envelope);
+        const viewerUrl = appUrl.toString();
+        const decryptProgram = `const crypto = require("node:crypto");
+        const fs = require("node:fs");
+        const encodedEnvelope = process.env.ENCRYPTED_DATA_BASE64URL;
+        if (!encodedEnvelope || !process.env.PRIVATE_KEY_PATH) {
+          throw new Error("Set ENCRYPTED_DATA_BASE64URL and PRIVATE_KEY_PATH.");
+        }
+        const envelope = JSON.parse(Buffer.from(encodedEnvelope, "base64url").toString("utf8"));
+        if (envelope.v !== 1 || typeof envelope.e !== "string" || typeof envelope.s !== "string" ||
+            typeof envelope.i !== "string" || typeof envelope.c !== "string") {
+          throw new Error("Invalid encrypted envelope.");
+        }
+        const privateKey = crypto.createPrivateKey({
+          key: fs.readFileSync(process.env.PRIVATE_KEY_PATH, "utf8"),
+          format: "pem",
+          type: "pkcs8"
+        });
+        const ephemeralPublicKey = crypto.createPublicKey({
+          key: Buffer.from(envelope.e, "base64url"),
+          format: "der",
+          type: "spki"
+        });
+        const salt = Buffer.from(envelope.s, "base64url");
+        const iv = Buffer.from(envelope.i, "base64url");
+        const ciphertext = Buffer.from(envelope.c, "base64url");
+        if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+          throw new Error("Invalid encrypted envelope sizes.");
+        }
+        const sharedSecret = crypto.diffieHellman({ privateKey, publicKey: ephemeralPublicKey });
+        const aesKey = Buffer.from(crypto.hkdfSync(
+          "sha256",
+          sharedSecret,
+          salt,
+          Buffer.from("actions-secret-viewer/v1", "utf8"),
+          32
+        ));
+        sharedSecret.fill(0);
+        const decipher = crypto.createDecipheriv("aes-256-gcm", aesKey, iv);
+        decipher.setAuthTag(ciphertext.subarray(ciphertext.length - 16));
+        const plaintext = Buffer.concat([
+          decipher.update(ciphertext.subarray(0, ciphertext.length - 16)),
+          decipher.final()
+        ]);
+        aesKey.fill(0);
+        process.stdout.write(plaintext.toString("utf8"));
+        plaintext.fill(0);`;
+        const bashScript = [
+          `ENCRYPTED_DATA_BASE64URL='${envelope}' PRIVATE_KEY_PATH='./actions-secret-viewer-private-key.pem' node <<'NODE'`,
+          decryptProgram,
+          "NODE"
+        ].join("\n");
+        const powershellScript = [
+          `$env:ENCRYPTED_DATA_BASE64URL = '${envelope}'`,
+          "$env:PRIVATE_KEY_PATH = '.\\actions-secret-viewer-private-key.pem'",
+          "$nodeScript = @'",
+          decryptProgram,
+          "'@",
+          "try {",
+          "  $nodeScript | node -",
+          "  if ($LASTEXITCODE -ne 0) { throw 'Node.js decryption failed.' }",
+          "} finally {",
+            "  Remove-Item Env:ENCRYPTED_DATA_BASE64URL -ErrorAction SilentlyContinue",
+          "  Remove-Item Env:PRIVATE_KEY_PATH -ErrorAction SilentlyContinue",
+          "}"
+        ].join("\n");
+        const writeMultilineOutput = (name, value) => {
+          const delimiter = `gha_secret_${crypto.randomBytes(16).toString("hex")}`;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `${name}<<${delimiter}\n${value}\n${delimiter}\n`, { encoding: "utf8", mode: 0o600 });
+        };
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `url=${viewerUrl}\n`, { encoding: "utf8", mode: 0o600 });
+        writeMultilineOutput("bash_decrypt", bashScript);
+        writeMultilineOutput("powershell_decrypt", powershellScript);
+        fs.appendFileSync(
+          process.env.GITHUB_STEP_SUMMARY,
+          [
+            `[Open encrypted secret](<${viewerUrl}>)`,
+            "",
+            "The following scripts require Node.js and the downloaded private key at `./actions-secret-viewer-private-key.pem`. Change `PRIVATE_KEY_PATH` if it is stored elsewhere. They decrypt locally and print the secret to the terminal.",
+            "",
+            "### Bash",
+            "```bash",
+            bashScript,
+            "```",
+            "",
+            "### PowerShell",
+            "```powershell",
+            powershellScript,
+            "```",
+            ""
+          ].join("\n"),
+          { encoding: "utf8", mode: 0o600 }
+        );
+        NODE

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://github30.github.io/gha-secret/sitemap.xml
