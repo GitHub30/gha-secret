@@ -1,5 +1,9 @@
 name: Create encrypted secret link
 description: Encrypt a provided value for the Actions Secret Viewer without logging its plaintext.
+author: GitHub30
+branding:
+  icon: lock
+  color: blue
 inputs:
   secret:
     description: Secret value to encrypt. This does not retrieve existing GitHub secrets.
