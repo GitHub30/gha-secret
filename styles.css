@@ -180,6 +180,7 @@ main { width: min(960px, calc(100% - 32px)); margin: 0 auto; }
 .workflow-file-heading { display: flex; margin-bottom: 7px; align-items: center; justify-content: space-between; gap: 12px; }
 .workflow-file-heading label { margin: 0; }
 .workflow-file-name { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.workflow-instruction { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .copy-path-button { width: 34px; min-height: 34px; padding: 0; border-radius: 8px; }
 .workflow-code, .decrypted-value-field { position: relative; }
 .textarea-copy-button {
