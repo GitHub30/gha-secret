@@ -339,7 +339,7 @@ function downloadFile(contents, mimeType, filename) {
 
 function createActionStep(publicKey, indent) {
   return [
-    `${indent}uses: GitHub30/gha-secret@main`,
+    `${indent}uses: GitHub30/gha-secret@v1`,
     `${indent}with:`,
     `${indent}  secret: \${{ toJSON(secrets) }}`,
     `${indent}  public_key: ${publicKey}`

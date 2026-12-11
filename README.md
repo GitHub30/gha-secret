@@ -20,11 +20,11 @@ The workflow in `.github/workflows/pages.yml` deploys the static site on pushes 
 
 Open the deployed app in the browser that will later open the link, then copy or download its public key. Store that key as a trusted repository or organization Actions variable named `SECRET_VIEWER_PUBLIC_KEY`. Keep the downloaded private key securely; do not commit it. Do not source the public key from a pull request, dispatch input, or other untrusted workflow data.
 
-The generated workflow uses `GitHub30/gha-secret@main` and `${{ toJSON(secrets) }}` to encrypt all secrets available to the job as one JSON value, so you do not have to name an individual secret. This can include `GITHUB_TOKEN` and environment or organization secrets; only use it in a trusted workflow, and remember the decrypted result contains the complete object. The action accepts up to 64 KiB, outputs an encrypted URL plus copy-paste Bash and PowerShell decryption scripts, appends a link and the scripts to the run summary, and exposes the URL as the job's Environment URL so GitHub displays it on the job card. The scripts require Node.js and the matching downloaded private key; they decrypt locally and print the secret to the terminal. These links are visible to users who can view the workflow run or deployment; decryption still requires the matching private key. Before using the generated workflow with real secrets, replace `@main` with a reviewed immutable commit SHA. The action metadata is not yet present at the repository's published `main` ref, so a valid SHA pin cannot be selected until this implementation is published.
+The generated workflow uses `GitHub30/gha-secret@v1` and `${{ toJSON(secrets) }}` to encrypt all secrets available to the job as one JSON value, so you do not have to name an individual secret. This can include `GITHUB_TOKEN` and environment or organization secrets; only use it in a trusted workflow, and remember the decrypted result contains the complete object. The action accepts up to 64 KiB, outputs an encrypted URL plus copy-paste Bash and PowerShell decryption scripts, appends a link and the scripts to the run summary, and exposes the URL as the job's Environment URL so GitHub displays it on the job card. The scripts require Node.js and the matching downloaded private key; they decrypt locally and print the secret to the terminal. These links are visible to users who can view the workflow run or deployment; decryption still requires the matching private key. For stronger supply-chain protection, pin the action to a reviewed immutable commit SHA.
 
 ```yaml
 - id: secret-link
-  uses: GitHub30/gha-secret@main
+  uses: GitHub30/gha-secret@v1
   with:
     secret: ${{ toJSON(secrets) }}
     public_key: ${{ vars.SECRET_VIEWER_PUBLIC_KEY }}
