@@ -1,3 +1,5 @@
+[Open the Actions Secret Viewer](https://github30.github.io/gha-secret/)
+
 # Actions Secret Viewer
 
 A static, client-side app that generates a key pair, shows a GitHub Actions workflow with its public key, and opens encrypted secret links in the browser that owns the matching private key.
