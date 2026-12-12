@@ -123,9 +123,10 @@
             </div>
             <p class="workflow-instruction" data-i18n="appDescription">The app adds .github/workflows/secret-viewer.yml to the repositories you choose.</p>
             <div class="button-row app-actions">
-              <a id="install-app" class="button button-primary" href="https://gha-secret.6j.workers.dev/install" aria-disabled="true" data-i18n="installApp">Install GitHub App</a>
+              <button id="rerun-app" class="button button-primary" type="button" disabled data-i18n="rerunApp">Run again</button>
+              <a id="install-app" class="button" href="https://gha-secret.6j.workers.dev/install" aria-disabled="true" data-i18n="installApp">Configure repositories</a>
             </div>
-            <p class="hint" data-i18n="appReinstallHint">After generating a new key, install again (or save the app settings) to update the workflow.</p>
+            <p id="app-reinstall-hint" class="hint" data-i18n="rerunSetupHint">Complete GitHub App setup once in this browser to enable re-runs without visiting GitHub.</p>
 
             <section class="inbox" aria-labelledby="inbox-heading">
               <div class="inbox-heading">

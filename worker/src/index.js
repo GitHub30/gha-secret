@@ -5,6 +5,7 @@
 //   GET  /app/callback                         Manifest conversion; stores the App credentials in KV.
 //   GET  /install?key=PUBLIC_KEY               Remember the browser key, then send the user to install the App.
 //   GET  /auth/callback                        Post-install OAuth callback: verify the user, add the workflow.
+//   POST /rerun                                Re-add and dispatch workflows using a browser capability.
 //   POST /webhook                              GitHub App webhooks (repositories added/removed, uninstall).
 //   POST /upload                               Ciphertext from a workflow, authenticated by its GitHub OIDC token.
 //   GET  /messages?key=PUBLIC_KEY              Ciphertext waiting for the browser that holds the key.
@@ -38,6 +39,7 @@ export default {
         case "GET /app/callback": return appCallback(url, env);
         case "GET /install": return install(url, env);
         case "GET /auth/callback": return authCallback(request, url, env, ctx);
+        case "POST /rerun": return rerun(request, env, ctx);
         case "POST /webhook": return webhook(request, env, ctx);
         case "POST /upload": return await upload(request, url, env, ctx);
         case "GET /messages": return cors(await messages(url, env));
@@ -64,7 +66,8 @@ function json(data, status = 200, headers = {}) {
 function cors(response) {
   const headers = new Headers(response.headers);
   headers.set("access-control-allow-origin", PAGES_ORIGIN);
-  headers.set("access-control-allow-methods", "GET, OPTIONS");
+  headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+  headers.set("access-control-allow-headers", "authorization, content-type");
   headers.set("vary", "origin");
   return new Response(response.body, { status: response.status, headers });
 }
@@ -89,9 +92,10 @@ function redirect(location, headers = {}) {
   return new Response(null, { status: 302, headers: { location, "cache-control": "no-store", ...headers } });
 }
 
-function pagesRedirect(params, headers = {}) {
+function pagesRedirect(params, headers = {}, fragment = {}) {
   const target = new URL(APP_URL);
   for (const [k, v] of Object.entries(params)) target.searchParams.set(k, String(v));
+  if (Object.keys(fragment).length) target.hash = new URLSearchParams(fragment).toString();
   return redirect(target.toString(), headers);
 }
 
@@ -109,6 +113,11 @@ function base64UrlDecode(value) {
 
 function randomToken(bytes = 24) {
   return base64UrlEncode(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+async function hashToken(token) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  return base64UrlEncode(digest);
 }
 
 function timingSafeEqual(a, b) {
@@ -391,8 +400,12 @@ async function runWorkflows(token, repos) {
   }
 }
 
-async function saveInstallation(env, installationId, publicKey, repoIds) {
-  await env.KV.put(`inst:${installationId}`, JSON.stringify({ publicKey, repos: [...new Set(repoIds)] }));
+async function saveInstallation(env, installationId, publicKey, repoIds, rerunTokenHash) {
+  const previous = await env.KV.get(`inst:${installationId}`, "json");
+  const record = { publicKey, repos: [...new Set(repoIds)] };
+  const tokenHash = rerunTokenHash || previous?.rerunTokenHash;
+  if (tokenHash) record.rerunTokenHash = tokenHash;
+  await env.KV.put(`inst:${installationId}`, JSON.stringify(record));
 }
 
 /* ---------- install flow ---------- */
@@ -445,12 +458,63 @@ async function authCallback(request, url, env, ctx) {
   const token = await installationToken(config, installationId);
   const repos = await listInstallationRepositories(token);
   const { committed, results } = await registerRepositories(env, config, installationId, publicKey, repos);
-  await saveInstallation(env, installationId, publicKey, repos.map((r) => r.id));
+  const rerunToken = randomToken(32);
+  const rerunTokenHash = await hashToken(rerunToken);
+  await saveInstallation(env, installationId, publicKey, repos.map((r) => r.id), rerunTokenHash);
   ctx.waitUntil(runWorkflows(token, committed));
   const failed = results.filter((r) => r.outcome === "failed").length;
   return pagesRedirect({ installed: results.length - failed, failed }, {
     "set-cookie": `${INSTALL_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`
-  });
+  }, { key: publicKey, installation_id: String(installationId), rerun_token: rerunToken });
+}
+
+async function rerun(request, env, ctx) {
+  if (request.headers.get("origin") !== PAGES_ORIGIN) {
+    return cors(json({ error: "Forbidden origin" }, 403));
+  }
+  const authorization = request.headers.get("authorization") || "";
+  const match = authorization.match(/^Bearer ([A-Za-z0-9_-]{43})$/u);
+  if (!match) return cors(json({ error: "Unauthorized" }, 401));
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return cors(json({ error: "Invalid JSON" }, 400));
+  }
+  const publicKey = body?.key;
+  const installationId = body?.installation_id;
+  if (
+    !(await isValidPublicKey(publicKey)) ||
+    !Number.isSafeInteger(installationId) || installationId <= 0
+  ) {
+    return cors(json({ error: "Invalid request" }, 400));
+  }
+
+  const stored = await env.KV.get(`inst:${installationId}`, "json");
+  const suppliedHash = await hashToken(match[1]);
+  if (
+    !stored || stored.publicKey !== publicKey || !stored.rerunTokenHash ||
+    !timingSafeEqual(stored.rerunTokenHash, suppliedHash)
+  ) {
+    return cors(json({ error: "Unauthorized" }, 401));
+  }
+
+  const config = await getConfig(env);
+  if (!config) return cors(json({ error: "Not configured" }, 503));
+  try {
+    const token = await installationToken(config, installationId);
+    const repos = await listInstallationRepositories(token);
+    if (repos.length === 0) return cors(json({ error: "No repositories are selected" }, 409));
+    const { committed, results } = await registerRepositories(env, config, installationId, publicKey, repos);
+    await saveInstallation(env, installationId, publicKey, repos.map((repo) => repo.id), stored.rerunTokenHash);
+    ctx.waitUntil(runWorkflows(token, committed));
+    const failed = results.filter((result) => result.outcome === "failed").length;
+    return cors(json({ scheduled: committed.length, failed }));
+  } catch (error) {
+    console.error("rerun", installationId, error.message);
+    return cors(json({ error: "Could not start workflow rerun" }, 502));
+  }
 }
 
 /* ---------- webhooks ---------- */

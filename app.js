@@ -45,8 +45,15 @@ const translations = {
     appStep: "STEP 1 · GITHUB APP",
     appHeading: "Install the GitHub App",
     appDescription: "The app adds .github/workflows/secret-viewer.yml to the repositories you choose. The workflow encrypts every secret available to it, including GITHUB_TOKEN, with this browser's public key and sends only the ciphertext through Cloudflare.",
-    installApp: "Run again / configure repositories",
-    appReinstallHint: "After generating a new key, install again (or save the app settings) to update the workflow.",
+    rerunApp: "Run again",
+    installApp: "Configure repositories",
+    rerunSetupHint: "Use Configure repositories once to authorize re-runs in this browser (also required after this update or generating a new key). Later re-runs stay here.",
+    rerunHint: "Re-run the workflow here. Use repository settings to change which repositories are included.",
+    rerunStarting: "Preparing workflow runs…",
+    rerunSuccess: "Re-run requested for {n} repositories. Results will appear below.",
+    rerunPartial: "Re-run requested for {n} repositories; setup failed for {f}.",
+    rerunFailed: "Could not start the re-run. Reconfigure the GitHub App and try again.",
+    rerunCredentialError: "Could not save re-run access for this browser key. Configure the GitHub App again.",
     inboxHeading: "Received secrets",
     inboxEmpty: "Waiting for a workflow run… New results appear here automatically.",
     refreshInbox: "Refresh",
@@ -105,8 +112,15 @@ const translations = {
     appStep: "ステップ 1 · GITHUB APP",
     appHeading: "GitHub Appをインストール",
     appDescription: "選択したリポジトリに .github/workflows/secret-viewer.yml を追加します。ワークフローはGITHUB_TOKENを含む利用可能なすべてのシークレットをこのブラウザーの公開鍵で暗号化し、暗号文だけをCloudflare経由で送信します。",
-    installApp: "再実行／リポジトリ設定",
-    appReinstallHint: "新しい鍵を生成した場合は、もう一度インストール（またはAppの設定を保存）してワークフローを更新してください。",
+    rerunApp: "再実行",
+    installApp: "リポジトリ設定",
+    rerunSetupHint: "この更新後や新しい鍵の生成後は、「リポジトリ設定」で一度認証してください。以後の再実行ではGitHubへ移動しません。",
+    rerunHint: "再実行はこのページから行えます。対象リポジトリを変更する場合は「リポジトリ設定」を使ってください。",
+    rerunStarting: "ワークフローを準備しています…",
+    rerunSuccess: "{n}個のリポジトリに再実行を依頼しました。結果は下に表示されます。",
+    rerunPartial: "{n}個に再実行を依頼し、{f}個は準備できませんでした。",
+    rerunFailed: "再実行できませんでした。GitHub Appを再設定してからお試しください。",
+    rerunCredentialError: "このブラウザー鍵に再実行用の認証情報を保存できませんでした。GitHub Appを再設定してください。",
     inboxHeading: "受信したシークレット",
     inboxEmpty: "ワークフローの実行を待っています… 結果はここに自動で表示されます。",
     refreshInbox: "更新",
@@ -165,8 +179,15 @@ const translations = {
     appStep: "步骤 1 · GITHUB APP",
     appHeading: "安装 GitHub App",
     appDescription: "App 会向你选择的仓库添加 .github/workflows/secret-viewer.yml。工作流使用此浏览器的公钥加密所有可用的 Secret（包括 GITHUB_TOKEN），只通过 Cloudflare 发送密文。",
-    installApp: "重新运行／配置仓库",
-    appReinstallHint: "生成新密钥后，请重新安装（或保存 App 设置）以更新工作流。",
+    rerunApp: "重新运行",
+    installApp: "配置仓库",
+    rerunSetupHint: "此更新后或生成新密钥后，请使用“配置仓库”授权一次。之后重新运行不会跳转到 GitHub。",
+    rerunHint: "可在此页面重新运行工作流。要更改仓库，请使用“配置仓库”。",
+    rerunStarting: "正在准备工作流运行…",
+    rerunSuccess: "已请求在 {n} 个仓库中重新运行。结果会显示在下方。",
+    rerunPartial: "已请求在 {n} 个仓库中重新运行；{f} 个仓库准备失败。",
+    rerunFailed: "无法重新运行。请重新配置 GitHub App 后重试。",
+    rerunCredentialError: "无法为此浏览器密钥保存重新运行凭据。请重新配置 GitHub App。",
     inboxHeading: "已接收的 Secret",
     inboxEmpty: "正在等待工作流运行… 结果会自动显示在这里。",
     refreshInbox: "刷新",
@@ -225,8 +246,15 @@ const translations = {
     appStep: "1단계 · GITHUB APP",
     appHeading: "GitHub App 설치",
     appDescription: "선택한 저장소에 .github/workflows/secret-viewer.yml을 추가합니다. 워크플로는 GITHUB_TOKEN을 포함한 모든 시크릿을 이 브라우저의 공개 키로 암호화하고 암호문만 Cloudflare를 통해 보냅니다.",
-    installApp: "다시 실행 / 저장소 설정",
-    appReinstallHint: "새 키를 생성한 후에는 다시 설치하거나 App 설정을 저장해 워크플로를 업데이트하세요.",
+    rerunApp: "다시 실행",
+    installApp: "저장소 설정",
+    rerunSetupHint: "이 업데이트 후 또는 새 키 생성 후 저장소 설정에서 한 번 인증하세요. 이후에는 GitHub로 이동하지 않고 다시 실행할 수 있습니다.",
+    rerunHint: "이 페이지에서 워크플로를 다시 실행할 수 있습니다. 대상 저장소를 변경하려면 저장소 설정을 사용하세요.",
+    rerunStarting: "워크플로 실행을 준비하는 중…",
+    rerunSuccess: "{n}개 저장소에서 다시 실행하도록 요청했습니다. 결과가 아래에 표시됩니다.",
+    rerunPartial: "{n}개 저장소에서 다시 실행을 요청했고 {f}개는 준비하지 못했습니다.",
+    rerunFailed: "다시 실행하지 못했습니다. GitHub App을 다시 설정한 후 시도하세요.",
+    rerunCredentialError: "이 브라우저 키에 다시 실행 인증 정보를 저장하지 못했습니다. GitHub App을 다시 설정하세요.",
     inboxHeading: "받은 시크릿",
     inboxEmpty: "워크플로 실행을 기다리는 중… 결과가 여기에 자동으로 표시됩니다.",
     refreshInbox: "새로 고침",
@@ -285,8 +313,15 @@ const translations = {
     appStep: "BƯỚC 1 · GITHUB APP",
     appHeading: "Cài GitHub App",
     appDescription: "App thêm .github/workflows/secret-viewer.yml vào các kho bạn chọn. Workflow mã hóa mọi secret khả dụng, kể cả GITHUB_TOKEN, bằng khóa công khai của trình duyệt này và chỉ gửi bản mã qua Cloudflare.",
-    installApp: "Chạy lại / cấu hình kho",
-    appReinstallHint: "Sau khi tạo khóa mới, hãy cài lại (hoặc lưu cài đặt App) để cập nhật workflow.",
+    rerunApp: "Chạy lại",
+    installApp: "Cấu hình kho",
+    rerunSetupHint: "Sau bản cập nhật này hoặc khi tạo khóa mới, hãy xác thực một lần trong Cấu hình kho. Những lần chạy lại sau sẽ không chuyển sang GitHub.",
+    rerunHint: "Chạy lại workflow tại đây. Dùng cấu hình kho để thay đổi các kho được áp dụng.",
+    rerunStarting: "Đang chuẩn bị chạy workflow…",
+    rerunSuccess: "Đã yêu cầu chạy lại ở {n} kho. Kết quả sẽ hiện bên dưới.",
+    rerunPartial: "Đã yêu cầu chạy lại ở {n} kho; {f} kho không thể chuẩn bị.",
+    rerunFailed: "Không thể chạy lại. Hãy cấu hình lại GitHub App rồi thử lại.",
+    rerunCredentialError: "Không thể lưu quyền chạy lại cho khóa trình duyệt này. Hãy cấu hình lại GitHub App.",
     inboxHeading: "Secret đã nhận",
     inboxEmpty: "Đang chờ workflow chạy… Kết quả sẽ tự động hiện ở đây.",
     refreshInbox: "Làm mới",
@@ -307,6 +342,8 @@ const MAX_ENVELOPE_LENGTH = 180000;
 const MAX_SECRET_BYTES = 65536;
 let currentLanguage = "en";
 let savedPublicKey = "";
+let savedRerunCredentials = [];
+let rerunInProgress = false;
 let database;
 let privateKey;
 let privateKeys = [];
@@ -332,6 +369,8 @@ const elements = {
   themeIcon: document.querySelector("#theme-icon"),
   toast: document.querySelector("#toast"),
   installApp: document.querySelector("#install-app"),
+  rerunApp: document.querySelector("#rerun-app"),
+  appReinstallHint: document.querySelector("#app-reinstall-hint"),
   inboxEmpty: document.querySelector("#inbox-empty"),
   inboxList: document.querySelector("#inbox-list"),
   manualWorkflow: document.querySelector("#manual-workflow"),
@@ -396,6 +435,7 @@ function applyLanguage(language) {
   document.querySelectorAll(".language-option").forEach((option) => {
     option.setAttribute("aria-pressed", String(option.dataset.language === currentLanguage));
   });
+  updateInstallLink();
   if (!elements.workflowPanel.hidden) {
     const keyState = elements.workflowPanel.getAttribute("aria-busy") === "true" ? "keyPreparing" : "keySavedHere";
     elements.keyStateLabel.textContent = message(keyState);
@@ -484,6 +524,46 @@ function writeKey(keyRecord, preservePrevious = false) {
     transaction.onerror = () => reject(transaction.error || new Error("Key save failed"));
     transaction.onabort = () => reject(transaction.error || new Error("Key save aborted"));
   });
+}
+
+function getRerunCredentials(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((credential) =>
+    Number.isSafeInteger(credential?.installationId) && credential.installationId > 0 &&
+    typeof credential.token === "string" && /^[A-Za-z0-9_-]{43}$/u.test(credential.token)
+  );
+}
+
+async function saveIncomingRerunCredential() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("rerun_token");
+  if (!token) return;
+  history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+
+  const publicKey = params.get("key");
+  const installationId = Number(params.get("installation_id"));
+  const keyRecord = await readKey();
+  if (
+    !/^[A-Za-z0-9_-]{43}$/u.test(token) ||
+    !Number.isSafeInteger(installationId) || installationId <= 0 ||
+    !isValidKeyRecord(keyRecord) || keyRecord.publicKey !== publicKey
+  ) {
+    setStatus(elements.appStatus, message("rerunCredentialError"), true);
+    return;
+  }
+
+  const credentials = getRerunCredentials(keyRecord.rerunCredentials)
+    .filter((credential) => credential.installationId !== installationId);
+  credentials.push({ installationId, token });
+  try {
+    await writeKey({ ...keyRecord, rerunCredentials: credentials });
+  } catch (error) {
+    console.error("Could not save re-run access", error);
+    setStatus(elements.appStatus, message("rerunCredentialError"), true);
+    return;
+  }
+  savedRerunCredentials = credentials;
+  updateInstallLink();
 }
 
 async function generateKey(preservePrevious = false) {
@@ -852,6 +932,49 @@ function updateInstallLink() {
   } else {
     elements.installApp.setAttribute("aria-disabled", "true");
   }
+  elements.rerunApp.disabled = !savedPublicKey || savedRerunCredentials.length === 0 || rerunInProgress;
+  elements.appReinstallHint.textContent = message(savedRerunCredentials.length ? "rerunHint" : "rerunSetupHint");
+}
+
+async function rerunInstalledApp() {
+  if (rerunInProgress || !savedPublicKey || savedRerunCredentials.length === 0) return;
+  rerunInProgress = true;
+  updateInstallLink();
+  setStatus(elements.appStatus, message("rerunStarting"));
+
+  let scheduled = 0;
+  let failed = 0;
+  for (const credential of savedRerunCredentials) {
+    try {
+      const response = await fetch(`${WORKER_URL}/rerun`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${credential.token}`,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({ key: savedPublicKey, installation_id: credential.installationId }),
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+      scheduled += Number.isSafeInteger(result.scheduled) ? result.scheduled : 0;
+      failed += Number.isSafeInteger(result.failed) ? result.failed : 0;
+    } catch (error) {
+      console.error("Re-run failed", error);
+      failed++;
+    }
+  }
+
+  rerunInProgress = false;
+  updateInstallLink();
+  if (failed > 0) {
+    const template = scheduled > 0 ? message("rerunPartial") : message("rerunFailed");
+    setStatus(elements.appStatus, template.replace("{n}", String(scheduled)).replace("{f}", String(failed)), true);
+  } else {
+    setStatus(elements.appStatus, message("rerunSuccess").replace("{n}", String(scheduled)));
+  }
 }
 
 function showInstallResult() {
@@ -908,6 +1031,7 @@ document.querySelector("#refresh-inbox").addEventListener("click", () => {
   refreshInbox();
   refreshPending();
 });
+elements.rerunApp.addEventListener("click", rerunInstalledApp);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     refreshInbox();
@@ -952,6 +1076,7 @@ document.querySelector("#rotate-key").addEventListener("click", async () => {
     privateKey = keyRecord.privateKey;
     privateKeys = [privateKey, ...privateKeys.filter((key) => key !== privateKey)];
     savedPublicKey = keyRecord.publicKey;
+    savedRerunCredentials = [];
     elements.workflowYaml.value = createWorkflow(savedPublicKey);
     elements.workflowPanel.hidden = false;
     elements.workflowPanel.removeAttribute("aria-busy");
@@ -1003,6 +1128,7 @@ initializeTheme();
     if (isValidKeyRecord(keyRecord)) {
       privateKey = keyRecord.privateKey;
       savedPublicKey = keyRecord.publicKey;
+      savedRerunCredentials = getRerunCredentials(keyRecord.rerunCredentials);
       elements.workflowYaml.value = createWorkflow(savedPublicKey);
       elements.workflowPanel.hidden = false;
       elements.workflowPanel.removeAttribute("aria-busy");
@@ -1019,6 +1145,7 @@ initializeTheme();
     } else {
       privateKey = null;
       savedPublicKey = "";
+      savedRerunCredentials = [];
       elements.workflowPanel.hidden = true;
       document.querySelector("#copy-key").disabled = true;
       document.querySelector("#download-public-key").disabled = true;
@@ -1027,6 +1154,7 @@ initializeTheme();
     }
     if (incomingEnvelope !== null) await openEncryptedLink(incomingEnvelope);
     showInstallResult();
+    await saveIncomingRerunCredential();
   } catch {
     elements.workflowPanel.hidden = true;
     setStatus(elements.appStatus, message("dbFailed"), true);
