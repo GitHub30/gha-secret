@@ -12,31 +12,45 @@ A static, client-side app that generates a key pair, shows a GitHub Actions work
 - The link contains ciphertext, but its URL may still appear in browser history and GitHub Pages access logs. Share it as sensitive data.
 - This repository's GitHub Pages project site shares the `github30.github.io` origin with other Pages projects. Same-origin scripts may access and use the saved key. A dedicated custom domain is preferable for isolation from other same-origin Pages content.
 
-The app does not load external scripts, fonts, analytics, or other third-party assets. The secret and decrypted value remain in the page and are not sent to a service.
+The app does not load external scripts, fonts, analytics, or other third-party assets. Its only network request is to the Cloudflare Worker, which relays ciphertext; decrypted values never leave the page.
+
+## GitHub App (recommended)
+
+The page's **Install GitHub App** button sends the browser's public key to a Cloudflare Worker (`worker/`, deployed at `https://gha-secret.6j.workers.dev`) and then to the App's installation page. After installation:
+
+1. GitHub redirects back with an OAuth code. The Worker checks that the returning user can access that installation, then commits `.github/workflows/secret-viewer.yml` to every selected repository (and to repositories added later, via the `installation_repositories` webhook).
+2. The commit triggers the workflow. It encrypts `${{ toJSON(secrets) }}` to the browser's public key **inline with Node.js** (no `uses:` of this repository's action), requests a GitHub OIDC token, and POSTs only the ciphertext to the Worker's `/upload`.
+3. The Worker verifies the OIDC token (issuer, audience, signature, repository registered by the App, workflow path) and stores the ciphertext in Workers KV for 24 hours.
+4. The page polls `/messages` and decrypts the results in the browser. The Worker never sees plaintext.
+
+The workflow runs on pushes that change it and on manual dispatch. It passes every secret available to the job, including `GITHUB_TOKEN`; edit the file if you want fewer values. If you generate a new browser key, install again (or save the App's settings) so the workflow is rewritten with the new key.
+
+### Deploy the Worker and create the App
+
+```bash
+cd worker && npm install
+npx wrangler kv namespace create gha-secret   # put the id in wrangler.toml
+npx wrangler deploy
+npx wrangler secret put SETUP_TOKEN           # any long random string
+```
+
+Then open `https://gha-secret.6j.workers.dev/app/new?token=<SETUP_TOKEN>` (add `&org=<org>` to create it under an organization) and confirm on GitHub. The App is created from a manifest with `contents: write`, `workflows: write` and `metadata: read`, OAuth on install, and a webhook. Its credentials are stored in KV; the setup route refuses to run again once an App is configured.
+
+## Manual workflow
+
+The page also shows a manual `.github/workflows/secret.yml` (collapsed by default). It uses the same inline encryption without the Cloudflare upload: the job's Environment URL and run summary link open the page with `?encrypted=…`.
 
 ## Publish with GitHub Pages
 
 The workflow in `.github/workflows/pages.yml` deploys the static site on pushes to `main` and on manual runs. In repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The project URL is `https://github30.github.io/gha-secret/`.
 
-## Create an encrypted link from a workflow
-
-Open the deployed app in the browser that will later open the link, then copy or download its public key. Store that key as a trusted repository or organization Actions variable named `SECRET_VIEWER_PUBLIC_KEY`. Keep the downloaded private key securely; do not commit it. Do not source the public key from a pull request, dispatch input, or other untrusted workflow data.
-
-The generated workflow uses `GitHub30/gha-secret@v1` and `${{ toJSON(secrets) }}` to encrypt all secrets available to the job as one JSON value, so you do not have to name an individual secret. This can include `GITHUB_TOKEN` and environment or organization secrets; only use it in a trusted workflow, and remember the decrypted result contains the complete object. The action accepts up to 64 KiB, outputs an encrypted URL plus copy-paste Bash and PowerShell decryption scripts, appends a link and the scripts to the run summary, and exposes the URL as the job's Environment URL so GitHub displays it on the job card. The scripts require Node.js and the matching downloaded private key; they decrypt locally and print the secret to the terminal. These links are visible to users who can view the workflow run or deployment; decryption still requires the matching private key. For stronger supply-chain protection, pin the action to a reviewed immutable commit SHA.
-
-```yaml
-- id: secret-link
-  uses: GitHub30/gha-secret@v1
-  with:
-    secret: ${{ toJSON(secrets) }}
-    public_key: ${{ vars.SECRET_VIEWER_PUBLIC_KEY }}
-```
-
-Use the action only from a trusted workflow/ref. Treat the resulting `steps.secret-link.outputs.url` and summary link as sensitive ciphertext: do not print it to public logs, attach it to public artifacts, or expose it to untrusted jobs. Anyone with the matching private key can decrypt it. Pin the action to a reviewed commit SHA when using it from another repository.
+The `action.yml` composite action is kept for existing `GitHub30/gha-secret@v1` users; the page no longer generates workflows that use it.
 
 ## Security review notes
 
 - The private key is intentionally unencrypted in browser storage because this version does not use a passphrase. Same-origin content and users with access to the browser profile can use or export it. A dedicated origin reduces cross-project exposure.
 - Protect downloaded private-key files and never commit or attach them to public artifacts.
 - Public-key integrity matters: encrypting to an attacker-controlled key gives that key's owner the ability to decrypt the link. Keep the public key in a trusted workflow variable and protect workflow changes.
+- The Worker stores ciphertext with the repository name, run URL and short commit SHA as metadata. Anyone who knows a public key can list that metadata and ciphertext, but cannot decrypt it.
+- The App's private key, client secret and webhook secret are stored in Workers KV; protect the Cloudflare account accordingly.
 - The app uses `encrypted` as a URL query parameter and leaves the URL unchanged after loading. The URL contains ciphertext and may remain in browser history or hosting logs; the app sets a no-referrer policy.

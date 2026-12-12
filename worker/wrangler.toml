@@ -1,0 +1,11 @@
+name = "gha-secret"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Created with `wrangler kv namespace create gha-secret`.
+[[kv_namespaces]]
+binding = "KV"
+id = "3d08e312c82648fca0f6d1f955a1827c"
+
+# Secret: SETUP_TOKEN (one-time token for /app/new). Set with `wrangler secret put SETUP_TOKEN`.

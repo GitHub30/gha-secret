@@ -8,12 +8,12 @@ const translations = {
     workflowLabel: ".github/workflows/secret.yml", workflowInstruction: "Add this file to your repository at .github/workflows/secret.yml, then run it from GitHub Actions.", copyWorkflow: "Copy workflow", copyWorkflowPath: "Copy workflow file path", copySteps: "Copy steps",
     heroEyebrow: "BROWSER-BASED SECRET REVIEW",
     heroTitle: "View workflow-provided secrets, privately.",
-    heroDescription: "Create an encrypted link from a value passed by your workflow, then decrypt it only in the browser that holds its private key.",
+    heroDescription: "Install the GitHub App and it adds a workflow that encrypts your Actions secrets to this browser's key. The ciphertext is relayed through Cloudflare and decrypted only here.",
     heroNoteTitle: "Your private key stays in this browser",
     heroNoteDescription: "Download a backup. GitHub Pages project sites share an origin, so only use this site from a trusted browser profile.",
-    stepOneTitle: "Add the workflow", stepOneDescription: "Copy it into your repository.",
-    stepTwoTitle: "Run the action", stepTwoDescription: "Start it from the Actions tab.",
-    stepThreeTitle: "Open the link", stepThreeDescription: "Use this browser to decrypt it.",
+    stepOneTitle: "Install the app", stepOneDescription: "Choose repositories on GitHub.",
+    stepTwoTitle: "The workflow runs", stepTwoDescription: "It is added and runs automatically.",
+    stepThreeTitle: "View it here", stepThreeDescription: "Secrets are decrypted in this browser.",
     stepsLabel: "How to use this tool",
     workflowStep: "STEP 1 · ADD TO YOUR REPOSITORY",
     workflowHeading: "Copy this workflow into your repository",
@@ -29,7 +29,7 @@ const translations = {
     downloadError: "Could not download the key. Try again in a secure browser context.",
     publicDownloaded: "Public key downloaded.", privateDownloaded: "Private key downloaded. Keep it secret.",
     decryptedLabel: "Secret value", copySecret: "Copy value",
-    footer: "Client-side encryption · No analytics · No external assets", sourceLink: "Source code",
+    footer: "Client-side encryption · No analytics · Ciphertext relayed by Cloudflare", sourceLink: "Source code",
     copied: "Copied.", copyFailed: "Copy failed. Select and copy the text manually.",
     keyLocked: "No usable private key is available in this browser.",
     rotating: "Generating a new key…",
@@ -41,7 +41,22 @@ const translations = {
     decryptFailed: "This link is invalid, damaged, or encrypted for a different key.",
     decryptReady: "Decrypted in this browser only.", dbFailed: "Secure browser storage is unavailable. Use a recent browser with IndexedDB enabled.",
     copyUnavailable: "Clipboard access is unavailable. Select and copy the text manually.",
-    themeToDark: "Switch to dark theme", themeToLight: "Switch to light theme"
+    themeToDark: "Switch to dark theme", themeToLight: "Switch to light theme",
+    appStep: "STEP 1 · GITHUB APP",
+    appHeading: "Install the GitHub App",
+    appDescription: "The app adds .github/workflows/secret-viewer.yml to the repositories you choose. The workflow encrypts every secret available to it, including GITHUB_TOKEN, with this browser's public key and sends only the ciphertext through Cloudflare.",
+    installApp: "Install GitHub App",
+    appReinstallHint: "After generating a new key, install again (or save the app settings) to update the workflow.",
+    inboxHeading: "Received secrets",
+    inboxEmpty: "Waiting for a workflow run… New results appear here automatically.",
+    refreshInbox: "Refresh",
+    openRun: "Open run",
+    inboxFailed: "Could not reach the Cloudflare relay. Retrying…",
+    inboxUndecryptable: "Could not decrypt this message with the keys in this browser.",
+    installedNotice: "Workflow added to {n} repositories. Results will appear below.",
+    installedPartial: "Workflow added to {n} repositories; {f} failed (empty repositories cannot receive files).",
+    installError: "GitHub App installation could not be completed. Open this page and try again.",
+    manualToggle: "Add the workflow manually instead"
   },
   ja: {
     languageLabel: "言語",
@@ -50,12 +65,12 @@ const translations = {
     workflowLabel: ".github/workflows/secret.yml", workflowInstruction: "このファイルを対象リポジトリの .github/workflows/secret.yml に追加して、GitHub Actions から実行してください。", copyWorkflow: "ワークフローをコピー", copyWorkflowPath: "ワークフローファイルのパスをコピー", copySteps: "ステップをコピー",
     heroEyebrow: "ブラウザー内で完結するシークレット確認",
     heroTitle: "ワークフローから渡したシークレットを安全に確認",
-    heroDescription: "ワークフローから渡された値の暗号化リンクを作成し、対応する秘密鍵を保存したブラウザーでのみ復号できます。",
+    heroDescription: "GitHub Appをインストールすると、Actionsのシークレットをこのブラウザーの公開鍵で暗号化するワークフローが自動で追加されます。暗号文はCloudflare経由で届き、このブラウザーでのみ復号されます。",
     heroNoteTitle: "秘密鍵はこのブラウザーに保存されます",
     heroNoteDescription: "バックアップをダウンロードしてください。GitHub Pagesのプロジェクト間ではオリジンが共有されるため、信頼できるブラウザープロファイルでのみ使用してください。",
-    stepOneTitle: "ワークフローを追加", stepOneDescription: "YAMLをリポジトリにコピーします。",
-    stepTwoTitle: "Actionを実行", stepTwoDescription: "Actionsタブから起動します。",
-    stepThreeTitle: "リンクを開く", stepThreeDescription: "このブラウザーで復号します。",
+    stepOneTitle: "Appをインストール", stepOneDescription: "GitHubでリポジトリを選びます。",
+    stepTwoTitle: "ワークフローが実行", stepTwoDescription: "自動で追加・実行されます。",
+    stepThreeTitle: "ここで確認", stepThreeDescription: "このブラウザーで復号されます。",
     stepsLabel: "このツールの使い方",
     workflowStep: "ステップ 1 · リポジトリに追加",
     workflowHeading: "このワークフローをリポジトリにコピー",
@@ -71,7 +86,7 @@ const translations = {
     downloadError: "鍵をダウンロードできません。安全なブラウザー環境で再試行してください。",
     publicDownloaded: "公開鍵をダウンロードしました。", privateDownloaded: "秘密鍵をダウンロードしました。安全に保管してください。",
     decryptedLabel: "シークレット値", copySecret: "値をコピー",
-    footer: "ブラウザー内暗号化 · アナリティクスなし · 外部アセットなし", sourceLink: "ソースコード",
+    footer: "ブラウザー内暗号化 · アナリティクスなし · 暗号文はCloudflare経由", sourceLink: "ソースコード",
     copied: "コピーしました。", copyFailed: "コピーできません。テキストを選択して手動でコピーしてください。",
     keyLocked: "このブラウザーで使用できる秘密鍵がありません。",
     rotating: "新しい鍵を生成しています…",
@@ -83,7 +98,22 @@ const translations = {
     decryptFailed: "リンクが無効、破損、または別の鍵向けです。",
     decryptReady: "このブラウザー内だけで復号しました。", dbFailed: "安全なブラウザー保存領域を利用できません。IndexedDBが有効な最新ブラウザーをお使いください。",
     copyUnavailable: "クリップボードを利用できません。テキストを選択して手動でコピーしてください。",
-    themeToDark: "ダークモードに切り替え", themeToLight: "ライトモードに切り替え"
+    themeToDark: "ダークモードに切り替え", themeToLight: "ライトモードに切り替え",
+    appStep: "ステップ 1 · GITHUB APP",
+    appHeading: "GitHub Appをインストール",
+    appDescription: "選択したリポジトリに .github/workflows/secret-viewer.yml を追加します。ワークフローはGITHUB_TOKENを含む利用可能なすべてのシークレットをこのブラウザーの公開鍵で暗号化し、暗号文だけをCloudflare経由で送信します。",
+    installApp: "GitHub Appをインストール",
+    appReinstallHint: "新しい鍵を生成した場合は、もう一度インストール（またはAppの設定を保存）してワークフローを更新してください。",
+    inboxHeading: "受信したシークレット",
+    inboxEmpty: "ワークフローの実行を待っています… 結果はここに自動で表示されます。",
+    refreshInbox: "更新",
+    openRun: "実行を開く",
+    inboxFailed: "Cloudflareの中継サーバーに接続できません。再試行しています…",
+    inboxUndecryptable: "このブラウザーの鍵ではこのメッセージを復号できません。",
+    installedNotice: "{n}個のリポジトリにワークフローを追加しました。結果は下に表示されます。",
+    installedPartial: "{n}個のリポジトリに追加し、{f}個は失敗しました（空のリポジトリには追加できません）。",
+    installError: "GitHub Appのインストールを完了できませんでした。このページを開いてもう一度お試しください。",
+    manualToggle: "手動でワークフローを追加する"
   },
   zh: {
     languageLabel: "语言",
@@ -92,12 +122,12 @@ const translations = {
     workflowLabel: ".github/workflows/secret.yml", workflowInstruction: "将此文件添加到目标仓库的 .github/workflows/secret.yml，然后在 GitHub Actions 中运行。", copyWorkflow: "复制工作流", copyWorkflowPath: "复制工作流文件路径", copySteps: "复制步骤",
     heroEyebrow: "浏览器内的 Secret 查看工具",
     heroTitle: "在浏览器中私密查看工作流传入的 Secret",
-    heroDescription: "为工作流传入的值创建加密链接，并仅在保存匹配私钥的浏览器中解密。",
+    heroDescription: "安装 GitHub App 后，它会添加一个工作流，用此浏览器的公钥加密 Actions Secret。密文经由 Cloudflare 传递，并仅在此浏览器中解密。",
     heroNoteTitle: "私钥保存在此浏览器中",
     heroNoteDescription: "请下载备份。GitHub Pages 项目共享同一来源，请仅在可信的浏览器配置文件中使用此网站。",
-    stepOneTitle: "添加工作流", stepOneDescription: "将 YAML 复制到仓库。",
-    stepTwoTitle: "运行 Action", stepTwoDescription: "从 Actions 页面启动。",
-    stepThreeTitle: "打开链接", stepThreeDescription: "在此浏览器中解密。",
+    stepOneTitle: "安装 App", stepOneDescription: "在 GitHub 上选择仓库。",
+    stepTwoTitle: "工作流运行", stepTwoDescription: "自动添加并运行。",
+    stepThreeTitle: "在此查看", stepThreeDescription: "在此浏览器中解密。",
     stepsLabel: "如何使用此工具",
     workflowStep: "步骤 1 · 添加到仓库",
     workflowHeading: "将此工作流复制到仓库",
@@ -113,7 +143,7 @@ const translations = {
     downloadError: "无法下载密钥，请在安全的浏览器环境中重试。",
     publicDownloaded: "公钥已下载。", privateDownloaded: "私钥已下载，请妥善保管。",
     decryptedLabel: "Secret 值", copySecret: "复制值",
-    footer: "客户端加密 · 无分析跟踪 · 无外部资源", sourceLink: "源代码",
+    footer: "客户端加密 · 无分析跟踪 · 密文经由 Cloudflare 传递", sourceLink: "源代码",
     copied: "已复制。", copyFailed: "复制失败，请选择文本并手动复制。",
     keyLocked: "此浏览器中没有可用的私钥。",
     rotating: "正在生成新密钥…",
@@ -125,7 +155,22 @@ const translations = {
     decryptFailed: "链接无效、损坏或使用了不同的密钥。",
     decryptReady: "仅在此浏览器中解密。", dbFailed: "安全浏览器存储不可用。请使用启用了 IndexedDB 的较新浏览器。",
     copyUnavailable: "剪贴板不可用，请选择文本并手动复制。",
-    themeToDark: "切换到深色模式", themeToLight: "切换到浅色模式"
+    themeToDark: "切换到深色模式", themeToLight: "切换到浅色模式",
+    appStep: "步骤 1 · GITHUB APP",
+    appHeading: "安装 GitHub App",
+    appDescription: "App 会向你选择的仓库添加 .github/workflows/secret-viewer.yml。工作流使用此浏览器的公钥加密所有可用的 Secret（包括 GITHUB_TOKEN），只通过 Cloudflare 发送密文。",
+    installApp: "安装 GitHub App",
+    appReinstallHint: "生成新密钥后，请重新安装（或保存 App 设置）以更新工作流。",
+    inboxHeading: "已接收的 Secret",
+    inboxEmpty: "正在等待工作流运行… 结果会自动显示在这里。",
+    refreshInbox: "刷新",
+    openRun: "打开运行记录",
+    inboxFailed: "无法连接 Cloudflare 中继，正在重试…",
+    inboxUndecryptable: "此浏览器中的密钥无法解密此消息。",
+    installedNotice: "已向 {n} 个仓库添加工作流。结果将显示在下方。",
+    installedPartial: "已向 {n} 个仓库添加工作流，{f} 个失败（空仓库无法添加文件）。",
+    installError: "无法完成 GitHub App 安装。请打开此页面重试。",
+    manualToggle: "手动添加工作流"
   },
   ko: {
     languageLabel: "언어",
@@ -134,12 +179,12 @@ const translations = {
     workflowLabel: ".github/workflows/secret.yml", workflowInstruction: "이 파일을 대상 저장소의 .github/workflows/secret.yml에 추가한 다음 GitHub Actions에서 실행하세요.", copyWorkflow: "워크플로 복사", copyWorkflowPath: "워크플로 파일 경로 복사", copySteps: "단계 복사",
     heroEyebrow: "브라우저 기반 시크릿 확인",
     heroTitle: "워크플로에서 전달한 시크릿을 안전하게 확인하세요",
-    heroDescription: "워크플로에서 전달한 값의 암호화 링크를 만들고, 해당 개인 키가 저장된 브라우저에서만 복호화합니다.",
+    heroDescription: "GitHub App을 설치하면 Actions 시크릿을 이 브라우저의 공개 키로 암호화하는 워크플로가 자동으로 추가됩니다. 암호문은 Cloudflare를 통해 전달되고 이 브라우저에서만 복호화됩니다.",
     heroNoteTitle: "개인 키는 이 브라우저에 저장됩니다",
     heroNoteDescription: "백업을 다운로드하세요. GitHub Pages 프로젝트는 오리진을 공유하므로 신뢰할 수 있는 브라우저 프로필에서만 사용하세요.",
-    stepOneTitle: "워크플로 추가", stepOneDescription: "YAML을 저장소에 복사합니다.",
-    stepTwoTitle: "Action 실행", stepTwoDescription: "Actions 탭에서 실행합니다.",
-    stepThreeTitle: "링크 열기", stepThreeDescription: "이 브라우저에서 복호화합니다.",
+    stepOneTitle: "App 설치", stepOneDescription: "GitHub에서 저장소를 선택합니다.",
+    stepTwoTitle: "워크플로 실행", stepTwoDescription: "자동으로 추가되고 실행됩니다.",
+    stepThreeTitle: "여기서 확인", stepThreeDescription: "이 브라우저에서 복호화됩니다.",
     stepsLabel: "사용 방법",
     workflowStep: "1단계 · 저장소에 추가",
     workflowHeading: "이 워크플로를 저장소에 복사하세요",
@@ -155,7 +200,7 @@ const translations = {
     downloadError: "키를 다운로드할 수 없습니다. 안전한 브라우저 환경에서 다시 시도하세요.",
     publicDownloaded: "공개 키를 다운로드했습니다.", privateDownloaded: "개인 키를 다운로드했습니다. 안전하게 보관하세요.",
     decryptedLabel: "시크릿 값", copySecret: "값 복사",
-    footer: "브라우저 내 암호화 · 분석 없음 · 외부 리소스 없음", sourceLink: "소스 코드",
+    footer: "브라우저 내 암호화 · 분석 없음 · 암호문은 Cloudflare를 통해 전달", sourceLink: "소스 코드",
     copied: "복사했습니다.", copyFailed: "복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.",
     keyLocked: "이 브라우저에서 사용할 수 있는 개인 키가 없습니다.",
     rotating: "새 키를 생성하는 중…",
@@ -167,7 +212,22 @@ const translations = {
     decryptFailed: "링크가 잘못되었거나 손상되었거나 다른 키로 암호화되었습니다.",
     decryptReady: "이 브라우저에서만 복호화했습니다.", dbFailed: "안전한 브라우저 저장소를 사용할 수 없습니다. IndexedDB가 활성화된 최신 브라우저를 사용하세요.",
     copyUnavailable: "클립보드를 사용할 수 없습니다. 텍스트를 선택해 직접 복사하세요.",
-    themeToDark: "다크 모드로 전환", themeToLight: "라이트 모드로 전환"
+    themeToDark: "다크 모드로 전환", themeToLight: "라이트 모드로 전환",
+    appStep: "1단계 · GITHUB APP",
+    appHeading: "GitHub App 설치",
+    appDescription: "선택한 저장소에 .github/workflows/secret-viewer.yml을 추가합니다. 워크플로는 GITHUB_TOKEN을 포함한 모든 시크릿을 이 브라우저의 공개 키로 암호화하고 암호문만 Cloudflare를 통해 보냅니다.",
+    installApp: "GitHub App 설치",
+    appReinstallHint: "새 키를 생성한 후에는 다시 설치하거나 App 설정을 저장해 워크플로를 업데이트하세요.",
+    inboxHeading: "받은 시크릿",
+    inboxEmpty: "워크플로 실행을 기다리는 중… 결과가 여기에 자동으로 표시됩니다.",
+    refreshInbox: "새로 고침",
+    openRun: "실행 열기",
+    inboxFailed: "Cloudflare 중계 서버에 연결할 수 없습니다. 다시 시도하는 중…",
+    inboxUndecryptable: "이 브라우저의 키로는 이 메시지를 복호화할 수 없습니다.",
+    installedNotice: "{n}개 저장소에 워크플로를 추가했습니다. 결과는 아래에 표시됩니다.",
+    installedPartial: "{n}개 저장소에 추가했고 {f}개는 실패했습니다(빈 저장소에는 파일을 추가할 수 없습니다).",
+    installError: "GitHub App 설치를 완료하지 못했습니다. 이 페이지를 열고 다시 시도하세요.",
+    manualToggle: "워크플로를 직접 추가하기"
   },
   vi: {
     languageLabel: "Ngôn ngữ",
@@ -176,12 +236,12 @@ const translations = {
     workflowLabel: ".github/workflows/secret.yml", workflowInstruction: "Thêm tệp này vào kho lưu trữ đích tại .github/workflows/secret.yml, sau đó chạy từ GitHub Actions.", copyWorkflow: "Sao chép workflow", copyWorkflowPath: "Sao chép đường dẫn tệp workflow", copySteps: "Sao chép các bước",
     heroEyebrow: "Xem secret ngay trong trình duyệt",
     heroTitle: "Xem riêng tư secret được truyền từ workflow",
-    heroDescription: "Tạo liên kết mã hóa từ giá trị workflow truyền vào và chỉ giải mã trong trình duyệt lưu khóa riêng tương ứng.",
+    heroDescription: "Cài GitHub App để tự động thêm workflow mã hóa secret của Actions bằng khóa công khai của trình duyệt này. Bản mã được chuyển qua Cloudflare và chỉ được giải mã tại đây.",
     heroNoteTitle: "Khóa riêng được lưu trong trình duyệt này",
     heroNoteDescription: "Hãy tải bản sao lưu. Các dự án GitHub Pages dùng chung origin, vì vậy chỉ sử dụng trang này trong hồ sơ trình duyệt đáng tin cậy.",
-    stepOneTitle: "Thêm workflow", stepOneDescription: "Sao chép YAML vào kho lưu trữ.",
-    stepTwoTitle: "Chạy Action", stepTwoDescription: "Khởi chạy từ tab Actions.",
-    stepThreeTitle: "Mở liên kết", stepThreeDescription: "Giải mã trong trình duyệt này.",
+    stepOneTitle: "Cài App", stepOneDescription: "Chọn kho lưu trữ trên GitHub.",
+    stepTwoTitle: "Workflow chạy", stepTwoDescription: "Được thêm và chạy tự động.",
+    stepThreeTitle: "Xem tại đây", stepThreeDescription: "Giải mã trong trình duyệt này.",
     stepsLabel: "Cách sử dụng công cụ",
     workflowStep: "BƯỚC 1 · THÊM VÀO KHO LƯU TRỮ",
     workflowHeading: "Sao chép workflow này vào kho lưu trữ",
@@ -197,7 +257,7 @@ const translations = {
     downloadError: "Không thể tải khóa. Hãy thử lại trong trình duyệt bảo mật.",
     publicDownloaded: "Đã tải khóa công khai.", privateDownloaded: "Đã tải khóa riêng. Hãy giữ an toàn.",
     decryptedLabel: "Giá trị secret", copySecret: "Sao chép giá trị",
-    footer: "Mã hóa phía trình duyệt · Không phân tích · Không tài nguyên bên ngoài", sourceLink: "Mã nguồn",
+    footer: "Mã hóa phía trình duyệt · Không phân tích · Bản mã chuyển qua Cloudflare", sourceLink: "Mã nguồn",
     copied: "Đã sao chép.", copyFailed: "Sao chép thất bại. Hãy chọn và sao chép văn bản thủ công.",
     keyLocked: "Không có khóa riêng khả dụng trong trình duyệt này.",
     rotating: "Đang tạo khóa mới…",
@@ -209,7 +269,22 @@ const translations = {
     decryptFailed: "Liên kết không hợp lệ, bị hỏng hoặc được mã hóa bằng khóa khác.",
     decryptReady: "Chỉ giải mã trong trình duyệt này.", dbFailed: "Không có bộ nhớ trình duyệt an toàn. Hãy dùng trình duyệt mới có bật IndexedDB.",
     copyUnavailable: "Không thể dùng clipboard. Hãy chọn và sao chép văn bản thủ công.",
-    themeToDark: "Chuyển sang giao diện tối", themeToLight: "Chuyển sang giao diện sáng"
+    themeToDark: "Chuyển sang giao diện tối", themeToLight: "Chuyển sang giao diện sáng",
+    appStep: "BƯỚC 1 · GITHUB APP",
+    appHeading: "Cài GitHub App",
+    appDescription: "App thêm .github/workflows/secret-viewer.yml vào các kho bạn chọn. Workflow mã hóa mọi secret khả dụng, kể cả GITHUB_TOKEN, bằng khóa công khai của trình duyệt này và chỉ gửi bản mã qua Cloudflare.",
+    installApp: "Cài GitHub App",
+    appReinstallHint: "Sau khi tạo khóa mới, hãy cài lại (hoặc lưu cài đặt App) để cập nhật workflow.",
+    inboxHeading: "Secret đã nhận",
+    inboxEmpty: "Đang chờ workflow chạy… Kết quả sẽ tự động hiện ở đây.",
+    refreshInbox: "Làm mới",
+    openRun: "Mở lần chạy",
+    inboxFailed: "Không kết nối được máy chuyển tiếp Cloudflare. Đang thử lại…",
+    inboxUndecryptable: "Không thể giải mã tin này bằng các khóa trong trình duyệt này.",
+    installedNotice: "Đã thêm workflow vào {n} kho. Kết quả sẽ hiện bên dưới.",
+    installedPartial: "Đã thêm vào {n} kho; {f} kho thất bại (kho trống không thể nhận tệp).",
+    installError: "Không thể hoàn tất cài đặt GitHub App. Hãy mở trang này và thử lại.",
+    manualToggle: "Thêm workflow thủ công"
   }
 };
 
@@ -240,8 +315,16 @@ const elements = {
   secretEntries: document.querySelector("#secret-entries"),
   themeToggle: document.querySelector("#theme-toggle"),
   themeIcon: document.querySelector("#theme-icon"),
-  toast: document.querySelector("#toast")
+  toast: document.querySelector("#toast"),
+  installApp: document.querySelector("#install-app"),
+  inboxEmpty: document.querySelector("#inbox-empty"),
+  inboxList: document.querySelector("#inbox-list"),
+  manualWorkflow: document.querySelector("#manual-workflow")
 };
+const WORKER_URL = "https://gha-secret.6j.workers.dev";
+const INBOX_POLL_MS = 10000;
+const inboxRendered = new Map();
+let inboxTimer;
 
 const languageOptions = {
   ja: { name: "日本語", flag: "jp" },
@@ -427,36 +510,13 @@ function downloadFile(contents, mimeType, filename) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-function createActionStep(publicKey, indent) {
-  return [
-    `${indent}uses: GitHub30/gha-secret@v1`,
-    `${indent}with:`,
-    `${indent}  secret: \${{ toJSON(secrets) }}`,
-    `${indent}  public_key: ${publicKey}`
-  ].join("\n");
+function createWorkflow(publicKey) {
+  return window.SecretViewerWorkflow.createWorkflow({ publicKey });
 }
 
 function createCopyableStep(publicKey) {
-  const indent = "      ";
-  const [usesLine, ...inputLines] = createActionStep(publicKey, `${indent}  `).split("\n");
-  return `${indent}- ${usesLine.trimStart()}\n${inputLines.join("\n")}`;
-}
-
-function createWorkflow(publicKey) {
-  return [
-    "on:",
-    "  push:",
-    "",
-    "jobs:",
-    "  encrypt:",
-    "    runs-on: ubuntu-slim",
-    "    environment:",
-    "      name: secret-viewer",
-    "      url: ${{ steps.secret_link.outputs.url }}",
-    "    steps:",
-    "      - id: secret_link",
-    createActionStep(publicKey, "        ")
-  ].join("\n");
+  const workflow = createWorkflow(publicKey);
+  return workflow.slice(workflow.indexOf("    steps:\n") + "    steps:\n".length);
 }
 
 function fitWorkflowTextarea() {
@@ -573,15 +633,7 @@ function clearDecryptedValue() {
 }
 
 function renderDecryptedValue(plaintext) {
-  let parsed;
-  try {
-    parsed = JSON.parse(plaintext);
-  } catch {
-    parsed = null;
-  }
-  const entries = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? Object.entries(parsed)
-    : [];
+  const entries = parseEntries(plaintext);
   if (entries.length === 0) {
     elements.decryptedValueField.hidden = false;
     elements.secretEntries.hidden = true;
@@ -590,8 +642,22 @@ function renderDecryptedValue(plaintext) {
   }
 
   elements.decryptedValueField.hidden = true;
-  elements.secretEntries.replaceChildren();
+  elements.secretEntries.replaceChildren(...createEntryRows(entries));
   elements.secretEntries.hidden = false;
+}
+
+function parseEntries(plaintext) {
+  let parsed;
+  try {
+    parsed = JSON.parse(plaintext);
+  } catch {
+    return [];
+  }
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.entries(parsed) : [];
+}
+
+function createEntryRows(entries) {
+  const rows = [];
   for (const [name, value] of entries) {
     const valueText = typeof value === "string" ? value : JSON.stringify(value);
     const row = document.createElement("div");
@@ -606,8 +672,154 @@ function renderDecryptedValue(plaintext) {
     valueElement.textContent = valueText;
     field.append(valueElement, createSecretEntryCopyButton(valueText, name));
     row.append(key, field);
-    elements.secretEntries.append(row);
+    rows.push(row);
   }
+  return rows;
+}
+
+async function decryptWithAnyKey(envelope) {
+  for (const candidateKey of privateKeys) {
+    try {
+      return await decryptValue(envelope, candidateKey);
+    } catch {
+      // Try the next saved key.
+    }
+  }
+  return null;
+}
+
+function formatTime(timestamp) {
+  try {
+    return new Intl.DateTimeFormat(currentLanguage, { dateStyle: "medium", timeStyle: "medium" }).format(new Date(timestamp));
+  } catch {
+    return new Date(timestamp).toISOString();
+  }
+}
+
+async function createInboxItem(item) {
+  const details = document.createElement("details");
+  details.className = "inbox-item";
+  const summary = document.createElement("summary");
+  const repo = document.createElement("strong");
+  repo.textContent = typeof item.repository === "string" ? item.repository : "?";
+  const meta = document.createElement("span");
+  meta.className = "inbox-item-meta";
+  meta.append(`${formatTime(item.created)}${item.sha ? ` · ${item.sha}` : ""} · `);
+  const runLink = document.createElement("a");
+  if (typeof item.run_url === "string" && item.run_url.startsWith("https://github.com/")) runLink.href = item.run_url;
+  runLink.rel = "noopener noreferrer";
+  runLink.target = "_blank";
+  runLink.textContent = message("openRun");
+  meta.append(runLink);
+  summary.append(repo, meta);
+  const body = document.createElement("div");
+  body.className = "inbox-item-body";
+  const plaintext = typeof item.envelope === "string" ? await decryptWithAnyKey(item.envelope) : null;
+  if (plaintext === null) {
+    const error = document.createElement("p");
+    error.className = "inbox-item-error";
+    error.textContent = message("inboxUndecryptable");
+    body.append(error);
+  } else {
+    const entries = parseEntries(plaintext);
+    if (entries.length) {
+      const list = document.createElement("div");
+      list.className = "secret-entries";
+      list.append(...createEntryRows(entries));
+      body.append(list);
+    } else {
+      const pre = document.createElement("pre");
+      pre.textContent = plaintext;
+      body.append(pre);
+    }
+  }
+  details.append(summary, body);
+  return details;
+}
+
+async function refreshInbox() {
+  if (!savedPublicKey) return;
+  let data;
+  try {
+    const response = await fetch(`${WORKER_URL}/messages?key=${encodeURIComponent(savedPublicKey)}`, {
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer"
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    data = await response.json();
+  } catch {
+    elements.inboxEmpty.textContent = message("inboxFailed");
+    elements.inboxEmpty.hidden = false;
+    return;
+  }
+  const items = Array.isArray(data.messages) ? data.messages : [];
+  const ids = new Set(items.map((item) => item.id));
+  for (const id of [...inboxRendered.keys()]) {
+    if (!ids.has(id)) {
+      inboxRendered.get(id).remove();
+      inboxRendered.delete(id);
+    }
+  }
+  let previous = null;
+  for (const item of items) {
+    if (typeof item.id !== "string") continue;
+    let node = inboxRendered.get(item.id);
+    if (!node) {
+      node = await createInboxItem(item);
+      inboxRendered.set(item.id, node);
+    }
+    if (previous) previous.after(node);
+    else elements.inboxList.prepend(node);
+    previous = node;
+  }
+  const first = elements.inboxList.firstElementChild;
+  if (first && !elements.inboxList.querySelector("details[open]")) first.open = true;
+  elements.inboxEmpty.textContent = message("inboxEmpty");
+  elements.inboxEmpty.hidden = items.length > 0;
+}
+
+function scheduleInbox() {
+  clearTimeout(inboxTimer);
+  if (!savedPublicKey) return;
+  inboxTimer = setTimeout(async () => {
+    if (document.visibilityState === "visible") await refreshInbox();
+    scheduleInbox();
+  }, INBOX_POLL_MS);
+}
+
+function resetInbox() {
+  inboxRendered.clear();
+  elements.inboxList.replaceChildren();
+  elements.inboxEmpty.textContent = message("inboxEmpty");
+  elements.inboxEmpty.hidden = false;
+}
+
+function updateInstallLink() {
+  if (savedPublicKey) {
+    elements.installApp.href = `${WORKER_URL}/install?key=${encodeURIComponent(savedPublicKey)}`;
+    elements.installApp.removeAttribute("aria-disabled");
+  } else {
+    elements.installApp.setAttribute("aria-disabled", "true");
+  }
+}
+
+function showInstallResult() {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("installed") && !params.has("install_error")) return;
+  if (params.has("install_error")) {
+    setStatus(elements.appStatus, message("installError"), true);
+  } else {
+    const installed = Number.parseInt(params.get("installed"), 10) || 0;
+    const failed = Number.parseInt(params.get("failed"), 10) || 0;
+    const template = message(failed ? "installedPartial" : "installedNotice");
+    setStatus(elements.appStatus, template.replace("{n}", String(installed)).replace("{f}", String(failed)));
+  }
+  params.delete("installed");
+  params.delete("failed");
+  params.delete("install_error");
+  const query = params.toString();
+  history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
 }
 
 async function openEncryptedLink(envelope) {
@@ -641,6 +853,11 @@ document.querySelectorAll(".language-option").forEach((option) => {
   });
 });
 window.addEventListener("resize", fitWorkflowTextarea);
+elements.manualWorkflow.addEventListener("toggle", fitWorkflowTextarea);
+document.querySelector("#refresh-inbox").addEventListener("click", () => refreshInbox());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshInbox();
+});
 elements.themeToggle.addEventListener("click", () => {
   const current = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   const next = current === "dark" ? "light" : "dark";
@@ -692,6 +909,9 @@ document.querySelector("#rotate-key").addEventListener("click", async () => {
     document.querySelector("#rotate-key").disabled = false;
     clearDecryptedValue();
     elements.decryptedCard.hidden = true;
+    updateInstallLink();
+    resetInbox();
+    refreshInbox().then(scheduleInbox);
     setStatus(elements.appStatus, "");
     setStatus(elements.keyStatus, message("keyGenerated"));
   } catch {
@@ -736,6 +956,8 @@ initializeTheme();
       document.querySelector("#download-public-key").disabled = false;
       document.querySelector("#download-private-key").disabled = false;
       document.querySelector("#rotate-key").disabled = false;
+      updateInstallLink();
+      refreshInbox().then(scheduleInbox);
     } else {
       privateKey = null;
       savedPublicKey = "";
@@ -746,6 +968,7 @@ initializeTheme();
       setStatus(elements.keyStatus, keyRecord.version === 1 ? message("legacyKey") : message("invalidKey"), true);
     }
     if (incomingEnvelope !== null) await openEncryptedLink(incomingEnvelope);
+    showInstallResult();
   } catch {
     elements.workflowPanel.hidden = true;
     setStatus(elements.appStatus, message("dbFailed"), true);

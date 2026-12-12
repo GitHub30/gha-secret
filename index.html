@@ -8,7 +8,7 @@
     <meta name="keywords" content="GitHub Actions secrets, encrypted secret link, client-side encryption, secret sharing">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://gha-secret.6j.workers.dev; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Actions Secret Viewer">
     <meta property="og:description" content="Create private, browser-encrypted links to review GitHub Actions secret values. Your private key stays in this browser.">
@@ -20,6 +20,7 @@
     <link rel="canonical" href="https://github30.github.io/gha-secret/">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 29v-5a12 12 0 0 1 24 0v5m-27 0h30v23H17z' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./styles.css">
+    <script src="./workflow-template.js" type="module"></script>
     <script src="./app.js" defer></script>
     <title>Actions Secret Viewer — Private links, in your browser</title>
   </head>
@@ -112,13 +113,37 @@
           <div id="workflow-panel" class="workflow-panel" aria-busy="true">
             <div class="workflow-panel-heading">
               <div>
-                <p class="panel-kicker" data-i18n="workflowStep">STEP 1 · ADD TO YOUR REPOSITORY</p>
-                <h2 data-i18n="workflowHeading">Copy this workflow into your repository</h2>
+                <p class="panel-kicker" data-i18n="appStep">STEP 1 · GITHUB APP</p>
+                <h2 data-i18n="appHeading">Install the GitHub App</h2>
               </div>
               <span class="key-state">
                 <span class="key-state-dot" aria-hidden="true"></span>
                 <span id="key-state-label" data-i18n="keyPreparing">Preparing browser key…</span>
               </span>
+            </div>
+            <p class="workflow-instruction" data-i18n="appDescription">The app adds .github/workflows/secret-viewer.yml to the repositories you choose.</p>
+            <div class="button-row app-actions">
+              <a id="install-app" class="button button-primary" href="https://gha-secret.6j.workers.dev/install" aria-disabled="true" data-i18n="installApp">Install GitHub App</a>
+            </div>
+            <p class="hint" data-i18n="appReinstallHint">After generating a new key, install again (or save the app settings) to update the workflow.</p>
+
+            <section class="inbox" aria-labelledby="inbox-heading">
+              <div class="inbox-heading">
+                <h3 id="inbox-heading" data-i18n="inboxHeading">Received secrets</h3>
+                <button id="refresh-inbox" class="text-button" type="button" data-i18n="refreshInbox">Refresh</button>
+              </div>
+              <p id="inbox-empty" class="inbox-empty" data-i18n="inboxEmpty">Waiting for a workflow run…</p>
+              <div id="inbox-list" class="inbox-list"></div>
+            </section>
+
+            <details id="manual-workflow" class="manual-workflow">
+            <summary data-i18n="manualToggle">Add the workflow manually instead</summary>
+            <div class="manual-workflow-body">
+            <div class="workflow-panel-heading">
+              <div>
+                <p class="panel-kicker" data-i18n="workflowStep">STEP 1 · ADD TO YOUR REPOSITORY</p>
+                <h2 data-i18n="workflowHeading">Copy this workflow into your repository</h2>
+              </div>
             </div>
             <div class="workflow-file-heading">
               <div class="workflow-file-name">
@@ -144,6 +169,8 @@
               <button id="copy-steps" class="button button-secondary" type="button" disabled data-i18n="copySteps">Copy steps</button>
               <span id="workflow-status" class="inline-status" role="status" aria-live="polite"></span>
             </div>
+            </div>
+            </details>
             <div class="key-management">
               <div class="key-management-heading">
                 <h3 data-i18n="keyManagementHeading">Private key backup</h3>
