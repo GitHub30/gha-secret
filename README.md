@@ -25,6 +25,8 @@ The page's **Install GitHub App** button sends the browser's public key to a Clo
 
 **One-time approval.** Because the workflow reads `${{ toJSON(secrets) }}`, GitHub marks every run "Action required" (its *may be malicious* protection) and holds it until a maintainer opens the repository's **Actions** tab and presses **Approve and run**. There is no API to approve this gate — the approve endpoint only applies to fork pull requests — so this one click cannot be automated. (A workflow that references *named* secrets instead of `toJSON(secrets)` is not gated and runs automatically, but then it no longer captures every secret.) After the run is approved, the ciphertext reaches the page automatically. The page lists any gated runs under **Runs awaiting approval** (via the Worker's `/pending` endpoint, which lists `action_required` runs for the browser's key) with a button that opens each run's Approve page in a new tab.
 
+**Cleanup after delivery.** Once the ciphertext reaches the Worker, it deletes the workflow's runs and `.github/workflows/secret-viewer.yml` from the repository (via `actions: write` and `contents: write`), so no workflow that reads every secret is left behind. The already-delivered ciphertext keeps showing on the page for its 24-hour TTL. Because the workflow is removed, each capture is one-shot: install again to capture again. `GET /admin/cleanup?token=<SETUP_TOKEN>&repo=<owner/name>` runs the same cleanup on demand.
+
 The workflow passes every secret available to the job, including `GITHUB_TOKEN`; edit the file if you want fewer values. If you generate a new browser key, install again (or save the App's settings) so the workflow is rewritten with the new key, then approve the new run.
 
 ### Deploy the Worker and create the App

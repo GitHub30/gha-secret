@@ -39,9 +39,10 @@ export default {
         case "GET /install": return install(url, env);
         case "GET /auth/callback": return authCallback(request, url, env, ctx);
         case "POST /webhook": return webhook(request, env, ctx);
-        case "POST /upload": return upload(request, url, env);
+        case "POST /upload": return upload(request, url, env, ctx);
         case "GET /messages": return cors(await messages(url, env));
         case "GET /pending": return cors(await pending(url, env));
+        case "GET /admin/cleanup": return adminCleanup(url, env, ctx);
         default: return cors(json({ error: "Not found" }, 404));
       }
     } catch (error) {
@@ -527,7 +528,7 @@ async function verifyOidcToken(token, audience) {
   return claims;
 }
 
-async function upload(request, url, env) {
+async function upload(request, url, env, ctx) {
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return json({ error: "Missing OIDC token" }, 401);
   let claims;
@@ -564,7 +565,70 @@ async function upload(request, url, env) {
     created
   };
   await env.KV.put(`msg:${channel}:${id}`, envelope, { expirationTtl: MESSAGE_TTL_SECONDS, metadata });
+  // The secret is now delivered; remove the workflow and its runs so nothing
+  // that reads every secret lingers in the repository. The stored ciphertext
+  // (above) keeps showing on the page for its TTL.
+  if (ctx) ctx.waitUntil(cleanupRepository(config, claims.repository));
   return json({ ok: true, id }, 201);
+}
+
+// One-off cleanup for a specific repository, guarded by the setup token.
+async function adminCleanup(url, env, ctx) {
+  if (!env.SETUP_TOKEN || !timingSafeEqual(url.searchParams.get("token") || "", env.SETUP_TOKEN)) {
+    return json({ error: "forbidden" }, 403);
+  }
+  const repo = url.searchParams.get("repo") || "";
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return json({ error: "bad repo" }, 400);
+  const config = await getConfig(env);
+  if (!config) return json({ error: "not configured" }, 503);
+  if (ctx) ctx.waitUntil(cleanupRepository(config, repo, 0));
+  else await cleanupRepository(config, repo, 0);
+  return json({ ok: true });
+}
+
+async function cleanupRepository(config, fullName, delayMs = 6000) {
+  try {
+    // Let the run that just uploaded finish; an in-progress run cannot be deleted.
+    if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    const installationId = await repoInstallationId(config, fullName);
+    if (!installationId) return;
+    const token = await installationToken(config, installationId);
+    const filename = APP_WORKFLOW_PATH.split("/").pop();
+    let deleted = 0;
+    // Delete the workflow's runs (best effort; an in-progress run may linger).
+    for (let page = 1; page <= 5; page++) {
+      const response = await fetch(
+        `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?per_page=100&page=${page}`,
+        { headers: githubHeaders(token) }
+      );
+      if (!response.ok) break;
+      const data = await response.json();
+      for (const run of data.workflow_runs) {
+        await fetch(`${GITHUB_API}/repos/${fullName}/actions/runs/${run.id}`, {
+          method: "DELETE",
+          headers: githubHeaders(token)
+        }).catch(() => {});
+      }
+      deleted += data.workflow_runs.length;
+      if (data.workflow_runs.length < 100) break;
+    }
+    // Delete the workflow file itself.
+    const path = APP_WORKFLOW_PATH;
+    const file = await fetch(`${GITHUB_API}/repos/${fullName}/contents/${path}`, { headers: githubHeaders(token) });
+    let fileDeleted = false;
+    if (file.ok) {
+      const { sha } = await file.json();
+      const del = await fetch(`${GITHUB_API}/repos/${fullName}/contents/${path}`, {
+        method: "DELETE",
+        headers: { ...githubHeaders(token), "content-type": "application/json" },
+        body: JSON.stringify({ message: "Remove Secret Viewer workflow after delivery", sha })
+      });
+      fileDeleted = del.ok;
+    }
+    console.log("cleanup", fullName, "runs seen", deleted, "file", file.status, "fileDeleted", fileDeleted);
+  } catch (error) {
+    console.error("cleanup", fullName, error.message);
+  }
 }
 
 async function messages(url, env) {
@@ -637,7 +701,6 @@ async function pending(url, env) {
     }
   }
   runs.sort((a, b) => b.created - a.created);
-  console.log("pending", channel, "repos", fullNames.size, "runs", runs.length);
   return json({ runs });
 }
 
