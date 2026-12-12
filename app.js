@@ -46,7 +46,8 @@ const translations = {
     appHeading: "Install the GitHub App",
     appDescription: "The app adds .github/workflows/secret-viewer.yml to the repositories you choose. The workflow encrypts every secret available to it, including GITHUB_TOKEN, with this browser's public key and sends only the ciphertext through Cloudflare.",
     rerunApp: "Run again",
-    installApp: "Configure repositories",
+    installApp: "Install GitHub App",
+    configureRepositories: "Configure repositories",
     rerunSetupHint: "Use Configure repositories once to authorize re-runs in this browser (also required after this update or generating a new key). Later re-runs stay here.",
     rerunHint: "Re-run the workflow here. Use repository settings to change which repositories are included.",
     rerunStarting: "Preparing workflow runs…",
@@ -113,7 +114,8 @@ const translations = {
     appHeading: "GitHub Appをインストール",
     appDescription: "選択したリポジトリに .github/workflows/secret-viewer.yml を追加します。ワークフローはGITHUB_TOKENを含む利用可能なすべてのシークレットをこのブラウザーの公開鍵で暗号化し、暗号文だけをCloudflare経由で送信します。",
     rerunApp: "再実行",
-    installApp: "リポジトリ設定",
+    installApp: "GitHub Appをインストール",
+    configureRepositories: "リポジトリ設定",
     rerunSetupHint: "この更新後や新しい鍵の生成後は、「リポジトリ設定」で一度認証してください。以後の再実行ではGitHubへ移動しません。",
     rerunHint: "再実行はこのページから行えます。対象リポジトリを変更する場合は「リポジトリ設定」を使ってください。",
     rerunStarting: "ワークフローを準備しています…",
@@ -180,7 +182,8 @@ const translations = {
     appHeading: "安装 GitHub App",
     appDescription: "App 会向你选择的仓库添加 .github/workflows/secret-viewer.yml。工作流使用此浏览器的公钥加密所有可用的 Secret（包括 GITHUB_TOKEN），只通过 Cloudflare 发送密文。",
     rerunApp: "重新运行",
-    installApp: "配置仓库",
+    installApp: "安装 GitHub App",
+    configureRepositories: "配置仓库",
     rerunSetupHint: "此更新后或生成新密钥后，请使用“配置仓库”授权一次。之后重新运行不会跳转到 GitHub。",
     rerunHint: "可在此页面重新运行工作流。要更改仓库，请使用“配置仓库”。",
     rerunStarting: "正在准备工作流运行…",
@@ -247,7 +250,8 @@ const translations = {
     appHeading: "GitHub App 설치",
     appDescription: "선택한 저장소에 .github/workflows/secret-viewer.yml을 추가합니다. 워크플로는 GITHUB_TOKEN을 포함한 모든 시크릿을 이 브라우저의 공개 키로 암호화하고 암호문만 Cloudflare를 통해 보냅니다.",
     rerunApp: "다시 실행",
-    installApp: "저장소 설정",
+    installApp: "GitHub App 설치",
+    configureRepositories: "저장소 설정",
     rerunSetupHint: "이 업데이트 후 또는 새 키 생성 후 저장소 설정에서 한 번 인증하세요. 이후에는 GitHub로 이동하지 않고 다시 실행할 수 있습니다.",
     rerunHint: "이 페이지에서 워크플로를 다시 실행할 수 있습니다. 대상 저장소를 변경하려면 저장소 설정을 사용하세요.",
     rerunStarting: "워크플로 실행을 준비하는 중…",
@@ -314,7 +318,8 @@ const translations = {
     appHeading: "Cài GitHub App",
     appDescription: "App thêm .github/workflows/secret-viewer.yml vào các kho bạn chọn. Workflow mã hóa mọi secret khả dụng, kể cả GITHUB_TOKEN, bằng khóa công khai của trình duyệt này và chỉ gửi bản mã qua Cloudflare.",
     rerunApp: "Chạy lại",
-    installApp: "Cấu hình kho",
+    installApp: "Cài GitHub App",
+    configureRepositories: "Cấu hình kho",
     rerunSetupHint: "Sau bản cập nhật này hoặc khi tạo khóa mới, hãy xác thực một lần trong Cấu hình kho. Những lần chạy lại sau sẽ không chuyển sang GitHub.",
     rerunHint: "Chạy lại workflow tại đây. Dùng cấu hình kho để thay đổi các kho được áp dụng.",
     rerunStarting: "Đang chuẩn bị chạy workflow…",
@@ -926,14 +931,18 @@ function resetInbox() {
 }
 
 function updateInstallLink() {
+  const canRerun = savedRerunCredentials.length > 0;
+  elements.installApp.textContent = message(canRerun ? "configureRepositories" : "installApp");
+  elements.installApp.classList.toggle("button-primary", !canRerun);
+  elements.rerunApp.classList.toggle("button-primary", canRerun);
   if (savedPublicKey) {
     elements.installApp.href = `${WORKER_URL}/install?key=${encodeURIComponent(savedPublicKey)}`;
     elements.installApp.removeAttribute("aria-disabled");
   } else {
     elements.installApp.setAttribute("aria-disabled", "true");
   }
-  elements.rerunApp.disabled = !savedPublicKey || savedRerunCredentials.length === 0 || rerunInProgress;
-  elements.appReinstallHint.textContent = message(savedRerunCredentials.length ? "rerunHint" : "rerunSetupHint");
+  elements.rerunApp.disabled = !savedPublicKey || !canRerun || rerunInProgress;
+  elements.appReinstallHint.textContent = message(canRerun ? "rerunHint" : "rerunSetupHint");
 }
 
 async function rerunInstalledApp() {

@@ -16,7 +16,7 @@ The app does not load external scripts, fonts, analytics, or other third-party a
 
 ## GitHub App (recommended)
 
-The page's **Configure repositories** link sends the browser's public key to a Cloudflare Worker (`worker/`, deployed at `https://gha-secret.6j.workers.dev`) and then to the App's installation page. After installation:
+The page's **Install GitHub App** button sends the browser's public key to a Cloudflare Worker (`worker/`, deployed at `https://gha-secret.6j.workers.dev`) and then to the App's installation page. After setup, the button becomes **Configure repositories**:
 
 1. GitHub redirects back with an OAuth code. The Worker checks that the returning user can access that installation, then commits `.github/workflows/secret-viewer.yml` to every selected repository (and to repositories added later, via the `installation_repositories` webhook) and dispatches it once.
 2. The workflow encrypts `${{ toJSON(secrets) }}` to the browser's public key **inline with Node.js** (no `uses:` of this repository's action), requests a GitHub OIDC token, and POSTs only the ciphertext to the Worker's `/upload`.
