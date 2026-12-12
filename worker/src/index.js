@@ -165,7 +165,7 @@ async function createAppPage(url, env) {
     setup_on_update: true,
     public: true,
     default_permissions: { contents: "write", workflows: "write", metadata: "read" },
-    default_events: ["installation_repositories"]
+    default_events: [] // installation and installation_repositories are always delivered
   };
   const org = url.searchParams.get("org");
   const target = org && /^[A-Za-z0-9-]{1,39}$/.test(org)
