@@ -133,6 +133,10 @@
                 <button id="refresh-inbox" class="text-button" type="button" data-i18n="refreshInbox">Refresh</button>
               </div>
               <p class="hint approval-note" data-i18n="approvalNote">The workflow runs automatically, but GitHub holds the first run for approval because it reads every secret. Press “Approve and run” once in the repository's Actions tab.</p>
+              <div id="pending-section" class="pending" hidden>
+                <h4 class="pending-heading" data-i18n="pendingHeading">Runs awaiting approval</h4>
+                <div id="pending-list" class="pending-list"></div>
+              </div>
               <p id="inbox-empty" class="inbox-empty" data-i18n="inboxEmpty">Waiting for a workflow run…</p>
               <div id="inbox-list" class="inbox-list"></div>
             </section>

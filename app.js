@@ -57,7 +57,9 @@ const translations = {
     installedPartial: "Workflow added to {n} repositories; {f} failed (empty repositories cannot receive files).",
     installError: "GitHub App installation could not be completed. Open this page and try again.",
     manualToggle: "Add the workflow manually instead",
-    approvalNote: "The workflow runs automatically, but GitHub holds the first run for approval because it reads every secret. Open the repository's Actions tab and press “Approve and run” once; results then appear here."
+    approvalNote: "The workflow runs automatically, but GitHub holds the first run for approval because it reads every secret. Open the repository's Actions tab and press “Approve and run” once; results then appear here.",
+    pendingHeading: "Runs awaiting approval",
+    approveAndRun: "Approve and run"
   },
   ja: {
     languageLabel: "言語",
@@ -115,7 +117,9 @@ const translations = {
     installedPartial: "{n}個のリポジトリに追加し、{f}個は失敗しました（空のリポジトリには追加できません）。",
     installError: "GitHub Appのインストールを完了できませんでした。このページを開いてもう一度お試しください。",
     manualToggle: "手動でワークフローを追加する",
-    approvalNote: "ワークフローは自動で実行されますが、全シークレットを読み取るためGitHubが最初の実行を承認待ちにします。リポジトリのActionsタブで『Approve and run』を1回押すと、結果がここに表示されます。"
+    approvalNote: "ワークフローは自動で実行されますが、全シークレットを読み取るためGitHubが最初の実行を承認待ちにします。リポジトリのActionsタブで『Approve and run』を1回押すと、結果がここに表示されます。",
+    pendingHeading: "承認が必要な実行",
+    approveAndRun: "Approve and run を開く"
   },
   zh: {
     languageLabel: "语言",
@@ -173,7 +177,9 @@ const translations = {
     installedPartial: "已向 {n} 个仓库添加工作流，{f} 个失败（空仓库无法添加文件）。",
     installError: "无法完成 GitHub App 安装。请打开此页面重试。",
     manualToggle: "手动添加工作流",
-    approvalNote: "工作流会自动运行，但因为它读取所有 Secret，GitHub 会将首次运行置于待批准。请在仓库的 Actions 页面点击一次“Approve and run”，结果随后会显示在这里。"
+    approvalNote: "工作流会自动运行，但因为它读取所有 Secret，GitHub 会将首次运行置于待批准。请在仓库的 Actions 页面点击一次“Approve and run”，结果随后会显示在这里。",
+    pendingHeading: "等待批准的运行",
+    approveAndRun: "打开 Approve and run"
   },
   ko: {
     languageLabel: "언어",
@@ -231,7 +237,9 @@ const translations = {
     installedPartial: "{n}개 저장소에 추가했고 {f}개는 실패했습니다(빈 저장소에는 파일을 추가할 수 없습니다).",
     installError: "GitHub App 설치를 완료하지 못했습니다. 이 페이지를 열고 다시 시도하세요.",
     manualToggle: "워크플로를 직접 추가하기",
-    approvalNote: "워크플로는 자동으로 실행되지만, 모든 시크릿을 읽기 때문에 GitHub가 첫 실행을 승인 대기로 둡니다. 저장소의 Actions 탭에서 “Approve and run”을 한 번 누르면 결과가 여기에 표시됩니다."
+    approvalNote: "워크플로는 자동으로 실행되지만, 모든 시크릿을 읽기 때문에 GitHub가 첫 실행을 승인 대기로 둡니다. 저장소의 Actions 탭에서 “Approve and run”을 한 번 누르면 결과가 여기에 표시됩니다.",
+    pendingHeading: "승인이 필요한 실행",
+    approveAndRun: "Approve and run 열기"
   },
   vi: {
     languageLabel: "Ngôn ngữ",
@@ -289,7 +297,9 @@ const translations = {
     installedPartial: "Đã thêm vào {n} kho; {f} kho thất bại (kho trống không thể nhận tệp).",
     installError: "Không thể hoàn tất cài đặt GitHub App. Hãy mở trang này và thử lại.",
     manualToggle: "Thêm workflow thủ công",
-    approvalNote: "Workflow chạy tự động, nhưng vì nó đọc mọi secret nên GitHub giữ lần chạy đầu tiên để phê duyệt. Mở tab Actions của kho và bấm “Approve and run” một lần; kết quả sau đó sẽ hiện ở đây."
+    approvalNote: "Workflow chạy tự động, nhưng vì nó đọc mọi secret nên GitHub giữ lần chạy đầu tiên để phê duyệt. Mở tab Actions của kho và bấm “Approve and run” một lần; kết quả sau đó sẽ hiện ở đây.",
+    pendingHeading: "Lần chạy chờ phê duyệt",
+    approveAndRun: "Mở Approve and run"
   }
 };
 
@@ -324,7 +334,9 @@ const elements = {
   installApp: document.querySelector("#install-app"),
   inboxEmpty: document.querySelector("#inbox-empty"),
   inboxList: document.querySelector("#inbox-list"),
-  manualWorkflow: document.querySelector("#manual-workflow")
+  manualWorkflow: document.querySelector("#manual-workflow"),
+  pendingSection: document.querySelector("#pending-section"),
+  pendingList: document.querySelector("#pending-list")
 };
 const WORKER_URL = "https://gha-secret.6j.workers.dev";
 const INBOX_POLL_MS = 10000;
@@ -784,11 +796,44 @@ async function refreshInbox() {
   elements.inboxEmpty.hidden = items.length > 0;
 }
 
+async function refreshPending() {
+  if (!savedPublicKey) return;
+  let runs;
+  try {
+    const response = await fetch(`${WORKER_URL}/pending?key=${encodeURIComponent(savedPublicKey)}`, {
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer"
+    });
+    if (!response.ok) return;
+    runs = (await response.json()).runs;
+  } catch {
+    return;
+  }
+  elements.pendingList.replaceChildren();
+  const items = Array.isArray(runs) ? runs : [];
+  elements.pendingSection.hidden = items.length === 0;
+  for (const run of items) {
+    if (typeof run.html_url !== "string" || !run.html_url.startsWith("https://github.com/")) continue;
+    const link = document.createElement("a");
+    link.className = "button button-primary pending-link";
+    link.href = run.html_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const label = `${message("approveAndRun")} · ${run.repository}${run.run_number ? ` #${run.run_number}` : ""}`;
+    link.textContent = label;
+    elements.pendingList.append(link);
+  }
+}
+
 function scheduleInbox() {
   clearTimeout(inboxTimer);
   if (!savedPublicKey) return;
   inboxTimer = setTimeout(async () => {
-    if (document.visibilityState === "visible") await refreshInbox();
+    if (document.visibilityState === "visible") {
+      await refreshInbox();
+      await refreshPending();
+    }
     scheduleInbox();
   }, INBOX_POLL_MS);
 }
@@ -859,9 +904,15 @@ document.querySelectorAll(".language-option").forEach((option) => {
 });
 window.addEventListener("resize", fitWorkflowTextarea);
 elements.manualWorkflow.addEventListener("toggle", fitWorkflowTextarea);
-document.querySelector("#refresh-inbox").addEventListener("click", () => refreshInbox());
+document.querySelector("#refresh-inbox").addEventListener("click", () => {
+  refreshInbox();
+  refreshPending();
+});
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") refreshInbox();
+  if (document.visibilityState === "visible") {
+    refreshInbox();
+    refreshPending();
+  }
 });
 elements.themeToggle.addEventListener("click", () => {
   const current = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -916,7 +967,9 @@ document.querySelector("#rotate-key").addEventListener("click", async () => {
     elements.decryptedCard.hidden = true;
     updateInstallLink();
     resetInbox();
-    refreshInbox().then(scheduleInbox);
+    elements.pendingSection.hidden = true;
+    elements.pendingList.replaceChildren();
+    Promise.all([refreshInbox(), refreshPending()]).then(scheduleInbox);
     setStatus(elements.appStatus, "");
     setStatus(elements.keyStatus, message("keyGenerated"));
   } catch {
@@ -962,7 +1015,7 @@ initializeTheme();
       document.querySelector("#download-private-key").disabled = false;
       document.querySelector("#rotate-key").disabled = false;
       updateInstallLink();
-      refreshInbox().then(scheduleInbox);
+      Promise.all([refreshInbox(), refreshPending()]).then(scheduleInbox);
     } else {
       privateKey = null;
       savedPublicKey = "";

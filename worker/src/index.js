@@ -41,6 +41,7 @@ export default {
         case "POST /webhook": return webhook(request, env, ctx);
         case "POST /upload": return upload(request, url, env);
         case "GET /messages": return cors(await messages(url, env));
+        case "GET /pending": return cors(await pending(url, env));
         default: return cors(json({ error: "Not found" }, 404));
       }
     } catch (error) {
@@ -358,10 +359,13 @@ async function registerRepositories(env, config, installationId, publicKey, repo
   const token = await installationToken(config, installationId);
   const committed = [];
   const results = [];
+  const channel = await fingerprint(publicKey);
   for (const repo of repos) {
     try {
       const outcome = await putWorkflow(token, repo, publicKey);
       await env.KV.put(`repo:${repo.id}`, JSON.stringify({ installation: installationId, full_name: repo.full_name, publicKey }));
+      // Index by the browser's key so /pending can list this repo's gated runs.
+      await env.KV.put(`chanrepo:${channel}:${repo.id}`, JSON.stringify({ installationId, full_name: repo.full_name }));
       committed.push(repo);
       results.push({ repo: repo.full_name, outcome });
     } catch (error) {
@@ -478,12 +482,20 @@ async function webhook(request, env, ctx) {
       const { token, committed } = await registerRepositories(env, config, installationId, stored.publicKey, added);
       ctx.waitUntil(runWorkflows(token, committed));
     }
-    for (const repo of removed) await env.KV.delete(`repo:${repo.id}`);
+    const removedChannel = await fingerprint(stored.publicKey);
+    for (const repo of removed) {
+      await env.KV.delete(`repo:${repo.id}`);
+      await env.KV.delete(`chanrepo:${removedChannel}:${repo.id}`);
+    }
     const removedIds = new Set(removed.map((r) => r.id));
     await saveInstallation(env, installationId, stored.publicKey,
       [...stored.repos.filter((id) => !removedIds.has(id)), ...added.map((r) => r.id)]);
   } else if (event === "installation" && payload.action === "deleted" && stored) {
-    for (const id of stored.repos) await env.KV.delete(`repo:${id}`);
+    const channel = await fingerprint(stored.publicKey);
+    for (const id of stored.repos) {
+      await env.KV.delete(`repo:${id}`);
+      await env.KV.delete(`chanrepo:${channel}:${id}`);
+    }
     await env.KV.delete(`inst:${installationId}`);
   }
   return json({ ok: true });
@@ -566,4 +578,68 @@ async function messages(url, env) {
     return { id: entry.name.slice(`msg:${channel}:`.length), envelope, ...entry.metadata };
   }));
   return json({ messages: items.filter(Boolean) });
+}
+
+// List the runs for this browser's key that GitHub is holding at
+// "action_required", so the page can link straight to each Approve page.
+async function pending(url, env) {
+  const publicKey = url.searchParams.get("key");
+  if (typeof publicKey !== "string" || !PUBLIC_KEY_PATTERN.test(publicKey)) return json({ error: "Invalid key" }, 400);
+  const config = await getConfig(env);
+  if (!config) return json({ runs: [] });
+  const channel = await fingerprint(publicKey);
+
+  let entries = (await env.KV.list({ prefix: `chanrepo:${channel}:`, limit: 100 })).keys;
+  // Backfill the index for installs made before it existed, then reuse it.
+  if (entries.length === 0) {
+    const repos = (await env.KV.list({ prefix: "repo:", limit: 1000 })).keys;
+    for (const entry of repos) {
+      const value = await env.KV.get(entry.name, "json");
+      if (value?.publicKey === publicKey) {
+        const id = entry.name.slice("repo:".length);
+        await env.KV.put(`chanrepo:${channel}:${id}`, JSON.stringify({ installationId: value.installation, full_name: value.full_name }));
+      }
+    }
+    entries = (await env.KV.list({ prefix: `chanrepo:${channel}:`, limit: 100 })).keys;
+  }
+
+  const byInstallation = new Map();
+  for (const entry of entries) {
+    const value = await env.KV.get(entry.name, "json");
+    if (!value) continue;
+    if (!byInstallation.has(value.installationId)) byInstallation.set(value.installationId, new Set());
+    byInstallation.get(value.installationId).add(value.full_name);
+  }
+
+  const filename = APP_WORKFLOW_PATH.split("/").pop();
+  const runs = [];
+  for (const [installationId, repos] of byInstallation) {
+    let token;
+    try {
+      token = await installationToken(config, installationId);
+    } catch {
+      continue;
+    }
+    for (const fullName of repos) {
+      try {
+        const response = await fetch(
+          `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?status=action_required&per_page=10`,
+          { headers: githubHeaders(token) }
+        );
+        if (!response.ok) continue;
+        for (const run of (await response.json()).workflow_runs) {
+          runs.push({
+            repository: fullName,
+            run_number: run.run_number,
+            html_url: run.html_url,
+            created: new Date(run.created_at).getTime()
+          });
+        }
+      } catch {
+        // Skip a repository we cannot read right now.
+      }
+    }
+  }
+  runs.sort((a, b) => b.created - a.created);
+  return json({ runs });
 }

@@ -393,6 +393,11 @@ a.button[aria-disabled="true"] { pointer-events: none; opacity: .58; }
 .manual-workflow > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
 .manual-workflow-body { margin-top: 16px; }
 
+.pending { margin-top: 14px; }
+.pending-heading { margin: 0 0 10px; font-size: 13px; }
+.pending-list { display: grid; gap: 8px; }
+.pending-link { width: 100%; }
+
 [hidden] { display: none !important; }
 
 @media (max-width: 720px) {
