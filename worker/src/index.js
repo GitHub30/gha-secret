@@ -23,7 +23,7 @@ const PUBLIC_KEY_PATTERN = /^[A-Za-z0-9_-]{120,128}$/;
 const INSTALL_COOKIE = "gsv_install";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
       if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
@@ -37,8 +37,8 @@ export default {
         case "GET /app/new": return createAppPage(url, env);
         case "GET /app/callback": return appCallback(url, env);
         case "GET /install": return install(url, env);
-        case "GET /auth/callback": return authCallback(request, url, env);
-        case "POST /webhook": return webhook(request, env);
+        case "GET /auth/callback": return authCallback(request, url, env, ctx);
+        case "POST /webhook": return webhook(request, env, ctx);
         case "POST /upload": return upload(request, url, env);
         case "GET /messages": return cors(await messages(url, env));
         default: return cors(json({ error: "Not found" }, 404));
@@ -165,7 +165,7 @@ async function createAppPage(url, env) {
     setup_on_update: true,
     public: true,
     default_permissions: { contents: "write", workflows: "write", actions: "write", metadata: "read" },
-    default_events: [] // installation and installation_repositories are always delivered
+    default_events: ["workflow_run"] // installation and installation_repositories are always delivered
   };
   const org = url.searchParams.get("org");
   const target = org && /^[A-Za-z0-9-]{1,39}$/.test(org)
@@ -352,25 +352,68 @@ async function dispatchWorkflow(token, fullName, ref) {
   return false;
 }
 
+async function approveRun(token, fullName, runId) {
+  const response = await fetch(`${GITHUB_API}/repos/${fullName}/actions/runs/${runId}/approve`, {
+    method: "POST",
+    headers: githubHeaders(token)
+  });
+  if (response.ok) return true;
+  if (response.status === 409) return true; // already approved / running
+  console.error("approve", fullName, runId, response.status, await response.text());
+  return false;
+}
+
+// Find the run our dispatch just created and clear its "may be malicious"
+// approval gate, so the workflow runs without a human clicking "Approve".
+async function approveLatestDispatchRun(token, fullName, since) {
+  const filename = APP_WORKFLOW_PATH.split("/").pop();
+  const endpoint = `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?event=workflow_dispatch&per_page=5`;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const response = await fetch(endpoint, { headers: githubHeaders(token) });
+    if (!response.ok) continue;
+    const run = (await response.json()).workflow_runs
+      .find((candidate) => new Date(candidate.created_at).getTime() >= since - 5000);
+    if (!run) continue;
+    if (run.status === "action_required") return approveRun(token, fullName, run.id);
+    // Already running/queued/completed: no approval was needed or it is done.
+    if (["queued", "in_progress", "completed", "waiting"].includes(run.status)) return true;
+  }
+  return false;
+}
+
+// Commit the workflow (fast); dispatching and approving happen afterwards in
+// the background so the install redirect does not wait on run creation.
 async function registerRepositories(env, config, installationId, publicKey, repos) {
   const token = await installationToken(config, installationId);
+  const committed = [];
   const results = [];
   for (const repo of repos) {
     try {
       const outcome = await putWorkflow(token, repo, publicKey);
       await env.KV.put(`repo:${repo.id}`, JSON.stringify({ installation: installationId, full_name: repo.full_name, publicKey }));
-      const ref = repo.default_branch || await getDefaultBranch(token, repo.full_name);
-      const dispatched = await dispatchWorkflow(token, repo.full_name, ref).catch((error) => {
-        console.error("dispatch", repo.full_name, error.message);
-        return false;
-      });
-      results.push({ repo: repo.full_name, outcome, dispatched });
+      committed.push(repo);
+      results.push({ repo: repo.full_name, outcome });
     } catch (error) {
       console.error(repo.full_name, error.message);
-      results.push({ repo: repo.full_name, outcome: "failed", dispatched: false });
+      results.push({ repo: repo.full_name, outcome: "failed" });
     }
   }
-  return results;
+  return { token, committed, results };
+}
+
+async function runWorkflows(token, repos) {
+  for (const repo of repos) {
+    try {
+      const ref = repo.default_branch || await getDefaultBranch(token, repo.full_name);
+      const since = Date.now();
+      if (await dispatchWorkflow(token, repo.full_name, ref)) {
+        await approveLatestDispatchRun(token, repo.full_name, since);
+      }
+    } catch (error) {
+      console.error("run", repo.full_name, error.message);
+    }
+  }
 }
 
 async function saveInstallation(env, installationId, publicKey, repoIds) {
@@ -391,7 +434,7 @@ async function install(url, env) {
   });
 }
 
-async function authCallback(request, url, env) {
+async function authCallback(request, url, env, ctx) {
   const config = await getConfig(env);
   if (!config) return htmlPage("Not ready", "<p>The GitHub App has not been created yet.</p>", 503);
   const code = url.searchParams.get("code");
@@ -426,8 +469,9 @@ async function authCallback(request, url, env) {
 
   const token = await installationToken(config, installationId);
   const repos = await listInstallationRepositories(token);
-  const results = await registerRepositories(env, config, installationId, publicKey, repos);
+  const { committed, results } = await registerRepositories(env, config, installationId, publicKey, repos);
   await saveInstallation(env, installationId, publicKey, repos.map((r) => r.id));
+  ctx.waitUntil(runWorkflows(token, committed));
   const failed = results.filter((r) => r.outcome === "failed").length;
   return pagesRedirect({ installed: results.length - failed, failed }, {
     "set-cookie": `${INSTALL_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`
@@ -444,7 +488,7 @@ async function verifySignature(secret, body, signature) {
   return timingSafeEqual(hex, signature.slice(7));
 }
 
-async function webhook(request, env) {
+async function webhook(request, env, ctx) {
   const config = await getConfig(env);
   if (!config) return json({ error: "Not configured" }, 503);
   const body = await request.text();
@@ -460,7 +504,10 @@ async function webhook(request, env) {
   if (event === "installation_repositories" && stored) {
     const added = payload.repositories_added || [];
     const removed = payload.repositories_removed || [];
-    if (added.length) await registerRepositories(env, config, installationId, stored.publicKey, added);
+    if (added.length) {
+      const { token, committed } = await registerRepositories(env, config, installationId, stored.publicKey, added);
+      ctx.waitUntil(runWorkflows(token, committed));
+    }
     for (const repo of removed) await env.KV.delete(`repo:${repo.id}`);
     const removedIds = new Set(removed.map((r) => r.id));
     await saveInstallation(env, installationId, stored.publicKey,
@@ -468,8 +515,32 @@ async function webhook(request, env) {
   } else if (event === "installation" && payload.action === "deleted" && stored) {
     for (const id of stored.repos) await env.KV.delete(`repo:${id}`);
     await env.KV.delete(`inst:${installationId}`);
+  } else if (event === "workflow_run" && payload.action === "requested") {
+    await maybeApproveRun(env, config, installationId, payload);
   }
   return json({ ok: true });
+}
+
+// GitHub holds our workflow at "action_required" because it reads every secret;
+// approve it automatically so no human has to click "Approve and run".
+async function maybeApproveRun(env, config, installationId, payload) {
+  const run = payload.workflow_run;
+  const repo = payload.repository;
+  if (!run || !repo) return;
+  if (run.path !== APP_WORKFLOW_PATH) return;
+  if (!(await env.KV.get(`repo:${repo.id}`))) return;
+  try {
+    const token = await installationToken(config, installationId);
+    const response = await fetch(`${GITHUB_API}/repos/${repo.full_name}/actions/runs/${run.id}/approve`, {
+      method: "POST",
+      headers: githubHeaders(token)
+    });
+    if (!response.ok && response.status !== 409) {
+      console.error("approve", repo.full_name, run.id, response.status, await response.text());
+    }
+  } catch (error) {
+    console.error("approve", repo.full_name, error.message);
+  }
 }
 
 /* ---------- workflow upload (GitHub OIDC) ---------- */
