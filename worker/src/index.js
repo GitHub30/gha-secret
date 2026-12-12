@@ -376,11 +376,14 @@ async function approveLatestDispatchRun(token, fullName, since) {
     if (!run) { console.log("poll", fullName, "no run yet", attempt); continue; }
     console.log("poll", fullName, run.id, run.status, run.conclusion);
     // GitHub parks a gated run as status=completed, conclusion=action_required.
+    // A fresh run is briefly "queued" before the gate appears, so keep polling
+    // through that state instead of mistaking it for a run that already started.
     if (run.status === "action_required" || run.conclusion === "action_required") {
       return approveRun(token, fullName, run.id);
     }
-    if (run.status === "queued" || run.status === "in_progress") return true;
-    if (run.status === "completed") return true;
+    if (run.status === "in_progress") return true;
+    if (run.status === "completed" && run.conclusion !== "action_required") return true;
+    // "queued" or "requested": wait for the gate to settle.
   }
   return false;
 }
