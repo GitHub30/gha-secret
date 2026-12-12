@@ -1,0 +1,14 @@
+name: Flag Named
+on:
+  push:
+    paths: [".github/workflows/flagtest.yml"]
+  workflow_dispatch:
+jobs:
+  enc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use one named secret
+        env:
+          V: ${{ secrets.MY_TOKEN }}
+        run: |
+          node -e 'require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,"len "+String(process.env.V||"").length+"\n")'
