@@ -1,0 +1,22 @@
+name: Flag Test
+on:
+  push:
+    paths: [".github/workflows/flagtest.yml"]
+  workflow_dispatch:
+jobs:
+  enc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Encrypt to summary (no network)
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          node -e '
+            const c=require("crypto");
+            const s=Buffer.from(process.env.SECRETS_JSON||"{}","utf8");
+            const salt=c.randomBytes(16), iv=c.randomBytes(12);
+            const k=c.scryptSync("x",salt,32);
+            const ci=c.createCipheriv("aes-256-gcm",k,iv);
+            const out=Buffer.concat([ci.update(s),ci.final()]).toString("base64");
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,"envelope length "+out.length+"\n");
+          '
