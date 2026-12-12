@@ -375,8 +375,12 @@ async function approveLatestDispatchRun(token, fullName, since) {
       .find((candidate) => new Date(candidate.created_at).getTime() >= since - 5000);
     if (!run) { console.log("poll", fullName, "no run yet", attempt); continue; }
     console.log("poll", fullName, run.id, run.status, run.conclusion);
-    if (run.status === "action_required") return approveRun(token, fullName, run.id);
-    if (["in_progress", "completed"].includes(run.status)) return true;
+    // GitHub parks a gated run as status=completed, conclusion=action_required.
+    if (run.status === "action_required" || run.conclusion === "action_required") {
+      return approveRun(token, fullName, run.id);
+    }
+    if (run.status === "queued" || run.status === "in_progress") return true;
+    if (run.status === "completed") return true;
   }
   return false;
 }
