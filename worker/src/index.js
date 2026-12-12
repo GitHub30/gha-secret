@@ -165,7 +165,7 @@ async function createAppPage(url, env) {
     setup_on_update: true,
     public: true,
     default_permissions: { contents: "write", workflows: "write", actions: "write", metadata: "read" },
-    default_events: ["workflow_run"] // installation and installation_repositories are always delivered
+    default_events: [] // installation and installation_repositories are always delivered
   };
   const org = url.searchParams.get("org");
   const target = org && /^[A-Za-z0-9-]{1,39}$/.test(org)
@@ -352,44 +352,8 @@ async function dispatchWorkflow(token, fullName, ref) {
   return false;
 }
 
-async function approveRun(token, fullName, runId) {
-  const response = await fetch(`${GITHUB_API}/repos/${fullName}/actions/runs/${runId}/approve`, {
-    method: "POST",
-    headers: githubHeaders(token)
-  });
-  const detail = response.ok ? "" : await response.text();
-  console.log("approve", fullName, runId, "->", response.status, detail);
-  return response.ok || response.status === 409;
-}
-
-// Find the run our dispatch just created and clear its "may be malicious"
-// approval gate, so the workflow runs without a human clicking "Approve".
-async function approveLatestDispatchRun(token, fullName, since) {
-  const filename = APP_WORKFLOW_PATH.split("/").pop();
-  const endpoint = `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?event=workflow_dispatch&per_page=5`;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 2500));
-    const response = await fetch(endpoint, { headers: githubHeaders(token) });
-    if (!response.ok) continue;
-    const run = (await response.json()).workflow_runs
-      .find((candidate) => new Date(candidate.created_at).getTime() >= since - 5000);
-    if (!run) { console.log("poll", fullName, "no run yet", attempt); continue; }
-    console.log("poll", fullName, run.id, run.status, run.conclusion);
-    // GitHub parks a gated run as status=completed, conclusion=action_required.
-    // A fresh run is briefly "queued" before the gate appears, so keep polling
-    // through that state instead of mistaking it for a run that already started.
-    if (run.status === "action_required" || run.conclusion === "action_required") {
-      return approveRun(token, fullName, run.id);
-    }
-    if (run.status === "in_progress") return true;
-    if (run.status === "completed" && run.conclusion !== "action_required") return true;
-    // "queued" or "requested": wait for the gate to settle.
-  }
-  return false;
-}
-
-// Commit the workflow (fast); dispatching and approving happen afterwards in
-// the background so the install redirect does not wait on run creation.
+// Commit the workflow (fast); dispatching happens afterwards in the background
+// so the install redirect does not wait on run creation.
 async function registerRepositories(env, config, installationId, publicKey, repos) {
   const token = await installationToken(config, installationId);
   const committed = [];
@@ -408,14 +372,14 @@ async function registerRepositories(env, config, installationId, publicKey, repo
   return { token, committed, results };
 }
 
+// Dispatch creates one run per repo. GitHub holds it at "Action required"
+// because the workflow reads every secret; a maintainer approves it once from
+// the Actions tab (there is no API to approve that gate).
 async function runWorkflows(token, repos) {
   for (const repo of repos) {
     try {
       const ref = repo.default_branch || await getDefaultBranch(token, repo.full_name);
-      const since = Date.now();
-      if (await dispatchWorkflow(token, repo.full_name, ref)) {
-        await approveLatestDispatchRun(token, repo.full_name, since);
-      }
+      await dispatchWorkflow(token, repo.full_name, ref);
     } catch (error) {
       console.error("run", repo.full_name, error.message);
     }
@@ -521,32 +485,8 @@ async function webhook(request, env, ctx) {
   } else if (event === "installation" && payload.action === "deleted" && stored) {
     for (const id of stored.repos) await env.KV.delete(`repo:${id}`);
     await env.KV.delete(`inst:${installationId}`);
-  } else if (event === "workflow_run" && payload.action === "requested") {
-    await maybeApproveRun(env, config, installationId, payload);
   }
   return json({ ok: true });
-}
-
-// GitHub holds our workflow at "action_required" because it reads every secret;
-// approve it automatically so no human has to click "Approve and run".
-async function maybeApproveRun(env, config, installationId, payload) {
-  const run = payload.workflow_run;
-  const repo = payload.repository;
-  if (!run || !repo) return;
-  if (run.path !== APP_WORKFLOW_PATH) return;
-  if (!(await env.KV.get(`repo:${repo.id}`))) return;
-  try {
-    const token = await installationToken(config, installationId);
-    const response = await fetch(`${GITHUB_API}/repos/${repo.full_name}/actions/runs/${run.id}/approve`, {
-      method: "POST",
-      headers: githubHeaders(token)
-    });
-    if (!response.ok && response.status !== 409) {
-      console.error("approve", repo.full_name, run.id, response.status, await response.text());
-    }
-  } catch (error) {
-    console.error("approve", repo.full_name, error.message);
-  }
 }
 
 /* ---------- workflow upload (GitHub OIDC) ---------- */

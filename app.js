@@ -56,7 +56,8 @@ const translations = {
     installedNotice: "Workflow added to {n} repositories. Results will appear below.",
     installedPartial: "Workflow added to {n} repositories; {f} failed (empty repositories cannot receive files).",
     installError: "GitHub App installation could not be completed. Open this page and try again.",
-    manualToggle: "Add the workflow manually instead"
+    manualToggle: "Add the workflow manually instead",
+    approvalNote: "The workflow runs automatically, but GitHub holds the first run for approval because it reads every secret. Open the repository's Actions tab and press “Approve and run” once; results then appear here."
   },
   ja: {
     languageLabel: "言語",
@@ -113,7 +114,8 @@ const translations = {
     installedNotice: "{n}個のリポジトリにワークフローを追加しました。結果は下に表示されます。",
     installedPartial: "{n}個のリポジトリに追加し、{f}個は失敗しました（空のリポジトリには追加できません）。",
     installError: "GitHub Appのインストールを完了できませんでした。このページを開いてもう一度お試しください。",
-    manualToggle: "手動でワークフローを追加する"
+    manualToggle: "手動でワークフローを追加する",
+    approvalNote: "ワークフローは自動で実行されますが、全シークレットを読み取るためGitHubが最初の実行を承認待ちにします。リポジトリのActionsタブで『Approve and run』を1回押すと、結果がここに表示されます。"
   },
   zh: {
     languageLabel: "语言",
@@ -170,7 +172,8 @@ const translations = {
     installedNotice: "已向 {n} 个仓库添加工作流。结果将显示在下方。",
     installedPartial: "已向 {n} 个仓库添加工作流，{f} 个失败（空仓库无法添加文件）。",
     installError: "无法完成 GitHub App 安装。请打开此页面重试。",
-    manualToggle: "手动添加工作流"
+    manualToggle: "手动添加工作流",
+    approvalNote: "工作流会自动运行，但因为它读取所有 Secret，GitHub 会将首次运行置于待批准。请在仓库的 Actions 页面点击一次“Approve and run”，结果随后会显示在这里。"
   },
   ko: {
     languageLabel: "언어",
@@ -227,7 +230,8 @@ const translations = {
     installedNotice: "{n}개 저장소에 워크플로를 추가했습니다. 결과는 아래에 표시됩니다.",
     installedPartial: "{n}개 저장소에 추가했고 {f}개는 실패했습니다(빈 저장소에는 파일을 추가할 수 없습니다).",
     installError: "GitHub App 설치를 완료하지 못했습니다. 이 페이지를 열고 다시 시도하세요.",
-    manualToggle: "워크플로를 직접 추가하기"
+    manualToggle: "워크플로를 직접 추가하기",
+    approvalNote: "워크플로는 자동으로 실행되지만, 모든 시크릿을 읽기 때문에 GitHub가 첫 실행을 승인 대기로 둡니다. 저장소의 Actions 탭에서 “Approve and run”을 한 번 누르면 결과가 여기에 표시됩니다."
   },
   vi: {
     languageLabel: "Ngôn ngữ",
@@ -284,7 +288,8 @@ const translations = {
     installedNotice: "Đã thêm workflow vào {n} kho. Kết quả sẽ hiện bên dưới.",
     installedPartial: "Đã thêm vào {n} kho; {f} kho thất bại (kho trống không thể nhận tệp).",
     installError: "Không thể hoàn tất cài đặt GitHub App. Hãy mở trang này và thử lại.",
-    manualToggle: "Thêm workflow thủ công"
+    manualToggle: "Thêm workflow thủ công",
+    approvalNote: "Workflow chạy tự động, nhưng vì nó đọc mọi secret nên GitHub giữ lần chạy đầu tiên để phê duyệt. Mở tab Actions của kho và bấm “Approve and run” một lần; kết quả sau đó sẽ hiện ở đây."
   }
 };
 

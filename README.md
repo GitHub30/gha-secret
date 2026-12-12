@@ -18,12 +18,14 @@ The app does not load external scripts, fonts, analytics, or other third-party a
 
 The page's **Install GitHub App** button sends the browser's public key to a Cloudflare Worker (`worker/`, deployed at `https://gha-secret.6j.workers.dev`) and then to the App's installation page. After installation:
 
-1. GitHub redirects back with an OAuth code. The Worker checks that the returning user can access that installation, then commits `.github/workflows/secret-viewer.yml` to every selected repository (and to repositories added later, via the `installation_repositories` webhook).
-2. The commit triggers the workflow. It encrypts `${{ toJSON(secrets) }}` to the browser's public key **inline with Node.js** (no `uses:` of this repository's action), requests a GitHub OIDC token, and POSTs only the ciphertext to the Worker's `/upload`.
+1. GitHub redirects back with an OAuth code. The Worker checks that the returning user can access that installation, then commits `.github/workflows/secret-viewer.yml` to every selected repository (and to repositories added later, via the `installation_repositories` webhook) and dispatches it once.
+2. The workflow encrypts `${{ toJSON(secrets) }}` to the browser's public key **inline with Node.js** (no `uses:` of this repository's action), requests a GitHub OIDC token, and POSTs only the ciphertext to the Worker's `/upload`.
 3. The Worker verifies the OIDC token (issuer, audience, signature, repository registered by the App, workflow path) and stores the ciphertext in Workers KV for 24 hours.
 4. The page polls `/messages` and decrypts the results in the browser. The Worker never sees plaintext.
 
-The workflow runs on pushes that change it and on manual dispatch. It passes every secret available to the job, including `GITHUB_TOKEN`; edit the file if you want fewer values. If you generate a new browser key, install again (or save the App's settings) so the workflow is rewritten with the new key.
+**One-time approval.** Because the workflow reads `${{ toJSON(secrets) }}`, GitHub marks every run "Action required" (its *may be malicious* protection) and holds it until a maintainer opens the repository's **Actions** tab and presses **Approve and run**. There is no API to approve this gate — the approve endpoint only applies to fork pull requests — so this one click cannot be automated. (A workflow that references *named* secrets instead of `toJSON(secrets)` is not gated and runs automatically, but then it no longer captures every secret.) After the run is approved, the ciphertext reaches the page automatically.
+
+The workflow passes every secret available to the job, including `GITHUB_TOKEN`; edit the file if you want fewer values. If you generate a new browser key, install again (or save the App's settings) so the workflow is rewritten with the new key, then approve the new run.
 
 ### Deploy the Worker and create the App
 
