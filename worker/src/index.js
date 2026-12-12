@@ -603,43 +603,48 @@ async function pending(url, env) {
     entries = (await env.KV.list({ prefix: `chanrepo:${channel}:`, limit: 100 })).keys;
   }
 
-  const byInstallation = new Map();
+  const fullNames = new Set();
   for (const entry of entries) {
     const value = await env.KV.get(entry.name, "json");
-    if (!value) continue;
-    if (!byInstallation.has(value.installationId)) byInstallation.set(value.installationId, new Set());
-    byInstallation.get(value.installationId).add(value.full_name);
+    if (value?.full_name) fullNames.add(value.full_name);
   }
 
   const filename = APP_WORKFLOW_PATH.split("/").pop();
+  const tokens = new Map();
   const runs = [];
-  for (const [installationId, repos] of byInstallation) {
-    let token;
+  for (const fullName of fullNames) {
     try {
-      token = await installationToken(config, installationId);
-    } catch {
-      continue;
-    }
-    for (const fullName of repos) {
-      try {
-        const response = await fetch(
-          `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?status=action_required&per_page=10`,
-          { headers: githubHeaders(token) }
-        );
-        if (!response.ok) continue;
-        for (const run of (await response.json()).workflow_runs) {
-          runs.push({
-            repository: fullName,
-            run_number: run.run_number,
-            html_url: run.html_url,
-            created: new Date(run.created_at).getTime()
-          });
-        }
-      } catch {
-        // Skip a repository we cannot read right now.
+      // Resolve the repo's current installation each time; a reinstall changes
+      // the id, so a stored one goes stale.
+      const installationId = await repoInstallationId(config, fullName);
+      if (!installationId) continue;
+      if (!tokens.has(installationId)) tokens.set(installationId, await installationToken(config, installationId));
+      const response = await fetch(
+        `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/runs?status=action_required&per_page=10`,
+        { headers: githubHeaders(tokens.get(installationId)) }
+      );
+      if (!response.ok) continue;
+      for (const run of (await response.json()).workflow_runs) {
+        runs.push({
+          repository: fullName,
+          run_number: run.run_number,
+          html_url: run.html_url,
+          created: new Date(run.created_at).getTime()
+        });
       }
+    } catch {
+      // Skip a repository we cannot read right now.
     }
   }
   runs.sort((a, b) => b.created - a.created);
+  console.log("pending", channel, "repos", fullNames.size, "runs", runs.length);
   return json({ runs });
+}
+
+async function repoInstallationId(config, fullName) {
+  const response = await fetch(`${GITHUB_API}/repos/${fullName}/installation`, {
+    headers: githubHeaders(await appJwt(config))
+  });
+  if (!response.ok) return null;
+  return (await response.json()).id;
 }
