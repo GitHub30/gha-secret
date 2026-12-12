@@ -39,7 +39,7 @@ export default {
         case "GET /install": return install(url, env);
         case "GET /auth/callback": return authCallback(request, url, env, ctx);
         case "POST /webhook": return webhook(request, env, ctx);
-        case "POST /upload": return upload(request, url, env, ctx);
+        case "POST /upload": return await upload(request, url, env, ctx);
         case "GET /messages": return cors(await messages(url, env));
         case "GET /pending": return cors(await pending(url, env));
         case "GET /admin/cleanup": return adminCleanup(url, env, ctx);
@@ -539,6 +539,8 @@ async function upload(request, url, env, ctx) {
   }
   const registration = await env.KV.get(`repo:${claims.repository_id}`, "json");
   if (!registration) return json({ error: "Repository is not registered with the Secret Viewer GitHub App" }, 403);
+  const config = await getConfig(env);
+  if (!config) return json({ error: "not configured" }, 503);
   const workflowPath = String(claims.workflow_ref || "").split("@")[0];
   if (workflowPath !== `${claims.repository}/${APP_WORKFLOW_PATH}`) return json({ error: "Unexpected workflow" }, 403);
 
