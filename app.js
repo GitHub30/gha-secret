@@ -445,7 +445,7 @@ function createCopyableStep(publicKey) {
 function createWorkflow(publicKey) {
   return [
     "on:",
-    "  workflow_dispatch:",
+    "  push:",
     "",
     "jobs:",
     "  encrypt:",
