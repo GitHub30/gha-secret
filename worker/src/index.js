@@ -357,10 +357,9 @@ async function approveRun(token, fullName, runId) {
     method: "POST",
     headers: githubHeaders(token)
   });
-  if (response.ok) return true;
-  if (response.status === 409) return true; // already approved / running
-  console.error("approve", fullName, runId, response.status, await response.text());
-  return false;
+  const detail = response.ok ? "" : await response.text();
+  console.log("approve", fullName, runId, "->", response.status, detail);
+  return response.ok || response.status === 409;
 }
 
 // Find the run our dispatch just created and clear its "may be malicious"
@@ -374,10 +373,10 @@ async function approveLatestDispatchRun(token, fullName, since) {
     if (!response.ok) continue;
     const run = (await response.json()).workflow_runs
       .find((candidate) => new Date(candidate.created_at).getTime() >= since - 5000);
-    if (!run) continue;
+    if (!run) { console.log("poll", fullName, "no run yet", attempt); continue; }
+    console.log("poll", fullName, run.id, run.status, run.conclusion);
     if (run.status === "action_required") return approveRun(token, fullName, run.id);
-    // Already running/queued/completed: no approval was needed or it is done.
-    if (["queued", "in_progress", "completed", "waiting"].includes(run.status)) return true;
+    if (["in_progress", "completed"].includes(run.status)) return true;
   }
   return false;
 }
