@@ -70,14 +70,14 @@ function indent(text, spaces) {
  *   upload: true for the GitHub App variant (sends the ciphertext to the Cloudflare Worker with an OIDC token).
  */
 export function createWorkflow({ publicKey, upload = false }) {
-  const lines = [
-    "name: Secret Viewer",
-    "on:",
-    "  push:"
-  ];
-  if (upload) lines.push("    paths: [\"" + APP_WORKFLOW_PATH + "\"]");
-  lines.push("  workflow_dispatch:", "");
-  if (upload) lines.push("permissions:", "  id-token: write", "");
+  const lines = ["name: Secret Viewer", "on:"];
+  if (upload) {
+    // The GitHub App dispatches this run through the API, which avoids the
+    // "workflow may be malicious" approval gate that a bot push would trigger.
+    lines.push("  workflow_dispatch:", "", "permissions:", "  id-token: write", "");
+  } else {
+    lines.push("  push:", "  workflow_dispatch:", "");
+  }
   lines.push(
     "jobs:",
     "  encrypt:",

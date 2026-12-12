@@ -164,7 +164,7 @@ async function createAppPage(url, env) {
     request_oauth_on_install: true,
     setup_on_update: true,
     public: true,
-    default_permissions: { contents: "write", workflows: "write", metadata: "read" },
+    default_permissions: { contents: "write", workflows: "write", actions: "write", metadata: "read" },
     default_events: [] // installation and installation_repositories are always delivered
   };
   const org = url.searchParams.get("org");
@@ -324,6 +324,34 @@ async function putWorkflow(token, repo, publicKey) {
   return sha ? "updated" : "created";
 }
 
+async function getDefaultBranch(token, fullName) {
+  const response = await fetch(`${GITHUB_API}/repos/${fullName}`, { headers: githubHeaders(token) });
+  if (!response.ok) throw new Error(`Read repo failed: ${response.status}`);
+  return (await response.json()).default_branch || "main";
+}
+
+// Dispatching via the API runs the workflow as the authenticated App, which is
+// not subject to the "workflow may be malicious" approval gate a bot push hits.
+async function dispatchWorkflow(token, fullName, ref) {
+  const filename = APP_WORKFLOW_PATH.split("/").pop();
+  const endpoint = `${GITHUB_API}/repos/${fullName}/actions/workflows/${filename}/dispatches`;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { ...githubHeaders(token), "content-type": "application/json" },
+      body: JSON.stringify({ ref })
+    });
+    if (response.status === 204) return true;
+    // GitHub needs a moment to register a just-committed workflow file.
+    if (response.status === 404 || response.status === 422) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      continue;
+    }
+    throw new Error(`Dispatch failed: ${response.status} ${await response.text()}`);
+  }
+  return false;
+}
+
 async function registerRepositories(env, config, installationId, publicKey, repos) {
   const token = await installationToken(config, installationId);
   const results = [];
@@ -331,10 +359,15 @@ async function registerRepositories(env, config, installationId, publicKey, repo
     try {
       const outcome = await putWorkflow(token, repo, publicKey);
       await env.KV.put(`repo:${repo.id}`, JSON.stringify({ installation: installationId, full_name: repo.full_name, publicKey }));
-      results.push({ repo: repo.full_name, outcome });
+      const ref = repo.default_branch || await getDefaultBranch(token, repo.full_name);
+      const dispatched = await dispatchWorkflow(token, repo.full_name, ref).catch((error) => {
+        console.error("dispatch", repo.full_name, error.message);
+        return false;
+      });
+      results.push({ repo: repo.full_name, outcome, dispatched });
     } catch (error) {
       console.error(repo.full_name, error.message);
-      results.push({ repo: repo.full_name, outcome: "failed" });
+      results.push({ repo: repo.full_name, outcome: "failed", dispatched: false });
     }
   }
   return results;
