@@ -42,13 +42,13 @@ Then open `https://gha-secret.6j.workers.dev/app/new?token=<SETUP_TOKEN>` (add `
 
 ## Manual workflow
 
-The page also shows a manual `.github/workflows/secret.yml` (collapsed by default). It uses the same inline encryption without the Cloudflare upload: the job's Environment URL and run summary link open the page with `?encrypted=…`.
+The page also shows a manual `.github/workflows/secret.yml` (collapsed by default). It uses the published `GitHub30/gha-secret@v1` action: the action encrypts the secret, and the job's Environment URL and run summary link open the page with `?encrypted=…`. (Only the GitHub App workflow avoids the action and encrypts inline.)
 
 ## Publish with GitHub Pages
 
 The workflow in `.github/workflows/pages.yml` deploys the static site on pushes to `main` and on manual runs. In repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The project URL is `https://github30.github.io/gha-secret/`.
 
-The `action.yml` composite action is kept for existing `GitHub30/gha-secret@v1` users; the page no longer generates workflows that use it.
+The `action.yml` composite action powers the manual workflow (`GitHub30/gha-secret@v1`); the GitHub App workflow does not use it.
 
 ## Security review notes
 

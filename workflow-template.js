@@ -67,47 +67,64 @@ function indent(text, spaces) {
 
 /**
  * @param {{ publicKey: string, upload?: boolean }} options
- *   upload: true for the GitHub App variant (sends the ciphertext to the Cloudflare Worker with an OIDC token).
+ *   upload: true for the GitHub App variant. It sends the ciphertext to the
+ *     Cloudflare Worker with an OIDC token and encrypts inline (no `uses:` of
+ *     this repository's action). The manual variant (upload: false) uses the
+ *     published `GitHub30/gha-secret` action and surfaces the link itself.
  */
 export function createWorkflow({ publicKey, upload = false }) {
-  const lines = ["name: Secret Viewer", "on:"];
-  if (upload) {
+  if (!upload) return createManualWorkflow(publicKey);
+  const lines = [
+    "name: Secret Viewer",
+    "on:",
     // The GitHub App dispatches this run through the API, which avoids the
     // "workflow may be malicious" approval gate that a bot push would trigger.
-    lines.push("  workflow_dispatch:", "", "permissions:", "  id-token: write", "");
-  } else {
-    lines.push("  push:", "  workflow_dispatch:", "");
-  }
-  lines.push(
+    "  workflow_dispatch:",
+    "",
+    "permissions:",
+    "  id-token: write",
+    "",
     "jobs:",
     "  encrypt:",
-    "    runs-on: ubuntu-slim"
-  );
-  if (!upload) {
-    lines.push(
-      "    environment:",
-      "      name: secret-viewer",
-      "      url: ${{ steps.secret_link.outputs.url }}"
-    );
-  }
-  lines.push(
+    "    runs-on: ubuntu-slim",
     "    steps:",
     "      - id: secret_link",
     "        name: Encrypt secrets",
     "        env:",
     "          SECRETS_JSON: ${{ toJSON(secrets) }}",
     "          PUBLIC_KEY: " + publicKey,
-    "          APP_URL: " + APP_URL
-  );
-  if (upload) lines.push("          UPLOAD_URL: " + WORKER_URL + "/upload");
-  lines.push(
+    "          APP_URL: " + APP_URL,
+    "          UPLOAD_URL: " + WORKER_URL + "/upload",
     "        run: |",
     "          node <<'NODE'",
     indent(ENCRYPT_SCRIPT, 10),
     "          NODE",
     ""
-  );
+  ];
   return lines.join("\n");
+}
+
+function createManualWorkflow(publicKey) {
+  return [
+    "name: Secret Viewer",
+    "on:",
+    "  push:",
+    "  workflow_dispatch:",
+    "",
+    "jobs:",
+    "  encrypt:",
+    "    runs-on: ubuntu-slim",
+    "    environment:",
+    "      name: secret-viewer",
+    "      url: ${{ steps.secret_link.outputs.url }}",
+    "    steps:",
+    "      - id: secret_link",
+    "        uses: GitHub30/gha-secret@v1",
+    "        with:",
+    "          secret: ${{ toJSON(secrets) }}",
+    "          public_key: " + publicKey,
+    ""
+  ].join("\n");
 }
 
 if (typeof window !== "undefined") {
